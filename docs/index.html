@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="Règles de confidentialité d'Imposteur Infini : ce que l'application traite, ce qu'elle ne collecte pas, et comment Google AdMob et Google Play interviennent."
+      content="Règles de confidentialité d'Imposteur Infini : ce que l'application traite, ce qu'elle ne collecte pas, et comment Google AdMob, Google Play et PostHog interviennent."
     />
     <meta name="theme-color" content="#7C5CFC" />
     <meta name="robots" content="index,follow" />
@@ -298,22 +298,24 @@
     <main id="top">
       <p class="kicker fr">Règles de confidentialité</p>
       <p class="kicker en">Privacy policy</p>
-      <h1 class="fr">Le jeu reste sur votre téléphone. Nous ne vendons pas vos données.</h1>
-      <h1 class="en">The game stays on your phone. We do not sell your data.</h1>
+      <h1 class="fr">Les prénoms restent sur votre téléphone. Nous ne vendons pas vos données.</h1>
+      <h1 class="en">Player names stay on your phone. We do not sell your data.</h1>
       <p class="lede fr">
         Imposteur Infini n’a pas de compte, pas de serveur à nous, et pas de
-        backend. Les noms des joueurs ne quittent pas l’appareil. Les seules
-        données susceptibles de sortir du téléphone passent par Google, pour
-        les publicités récompensées et les achats de thèmes — pas par nous.
+        backend. Les noms des joueurs ne quittent pas l’appareil. Certaines
+        données quittent le téléphone : vers Google, pour les publicités
+        récompensées et les achats de thèmes, et vers PostHog, pour nos
+        statistiques d’utilisation et le suivi des erreurs.
       </p>
       <p class="lede en">
         Imposteur Infini has no accounts, no server of ours, and no backend.
-        Player names never leave the device. The only data that may leave the
-        phone goes to Google, for rewarded ads and theme purchases — not to us.
+        Player names never leave the device. Some data does leave the phone:
+        to Google, for rewarded ads and theme purchases, and to PostHog, for
+        our usage statistics and error tracking.
       </p>
       <div class="meta">
-        <span class="pill fr">Mise à jour : 5 septembre 2026</span>
-        <span class="pill en">Updated: 5 September 2026</span>
+        <span class="pill fr">Mise à jour : 5 novembre 2026</span>
+        <span class="pill en">Updated: 5 November 2026</span>
         <span class="pill">Android · com.imposteur.myapp</span>
       </div>
 
@@ -395,23 +397,36 @@
         and Google Play. See the
         <a href="https://policies.google.com/privacy">Google Privacy Policy</a>.
       </p>
+      <p class="fr">
+        PostHog agit comme sous-traitant pour notre compte : il fournit l’outil
+        de statistiques d’utilisation et de suivi des erreurs de l’application.
+        Voir sa
+        <a href="https://posthog.com/privacy">politique de confidentialité</a>.
+      </p>
+      <p class="en">
+        PostHog acts as a processor on our behalf: it provides the app’s usage
+        statistics and error tracking tool. See its
+        <a href="https://posthog.com/privacy">privacy policy</a>.
+      </p>
 
       <h2 id="non-collecte"><span class="fr">2. Ce que nous ne collectons pas</span><span class="en">2. What we do not collect</span></h2>
       <div class="no">
         <p class="fr" style="margin: 0">
-          Nous n’avons <strong>aucun serveur</strong> pour cette application.
+          Nous n’avons <strong>aucun serveur</strong> pour cette application :
+          nos statistiques décrites en section 3 sont hébergées par PostHog.
           Nous ne collectons pas : compte, adresse e-mail (sauf si vous nous
           écrivez), numéro de téléphone, localisation GPS, contacts, photos,
           microphone, caméra, SMS, ni l’inventaire des autres applications.
           Les prénoms saisis pour une partie restent en mémoire le temps de la
-          session et ne sont ni envoyés ni enregistrés chez nous.
+          session et ne sont envoyés ni à nous, ni à PostHog.
         </p>
         <p class="en" style="margin: 0">
-          We run <strong>no server</strong> for this app. We do not collect an
+          We run <strong>no server</strong> for this app: the statistics
+          described in section 3 are hosted by PostHog. We do not collect an
           account, email address (unless you write to us), phone number, GPS
           location, contacts, photos, microphone, camera, SMS, or a list of
           other apps. First names typed for a game stay in memory for the
-          session and are neither sent nor stored by us.
+          session and are not sent to us or to PostHog.
         </p>
       </div>
 
@@ -464,6 +479,30 @@
             <td data-label="Partagée / Shared"><span class="fr">Oui, avec Google</span><span class="en">Yes, with Google</span></td>
           </tr>
           <tr>
+            <td data-label="Donnée / Data"><span class="fr">Identifiant aléatoire créé par l’app (différent de l’identifiant publicitaire)</span><span class="en">Random ID created by the app (not the advertising ID)</span></td>
+            <td data-label="Par qui / By whom">PostHog</td>
+            <td data-label="Pourquoi / Why"><span class="fr">Compter les utilisateurs et relier les événements d’un même appareil</span><span class="en">Count users and link events from the same device</span></td>
+            <td data-label="Partagée / Shared"><span class="fr">Non, PostHog agit pour notre compte</span><span class="en">No, PostHog acts on our behalf</span></td>
+          </tr>
+          <tr>
+            <td data-label="Donnée / Data"><span class="fr">Adresse IP et localisation approximative (pays, ville)</span><span class="en">IP address and approximate location (country, city)</span></td>
+            <td data-label="Par qui / By whom">PostHog</td>
+            <td data-label="Pourquoi / Why"><span class="fr">Statistiques par zone géographique</span><span class="en">Statistics by geographic area</span></td>
+            <td data-label="Partagée / Shared"><span class="fr">Non, PostHog agit pour notre compte</span><span class="en">No, PostHog acts on our behalf</span></td>
+          </tr>
+          <tr>
+            <td data-label="Donnée / Data"><span class="fr">Activité dans l’app : écrans vus, ouvertures, parties (thème, nombre de joueurs et de rôles, difficulté, durée, résultat), pubs vues, écran d’achat, achats (identifiant du produit, statut)</span><span class="en">In-app activity: screens viewed, app opens, games (theme, number of players and roles, difficulty, duration, result), ads watched, purchase screen, purchases (product ID, status)</span></td>
+            <td data-label="Par qui / By whom">PostHog</td>
+            <td data-label="Pourquoi / Why"><span class="fr">Statistiques d’utilisation et amélioration de l’app</span><span class="en">Usage statistics and app improvement</span></td>
+            <td data-label="Partagée / Shared"><span class="fr">Non, PostHog agit pour notre compte</span><span class="en">No, PostHog acts on our behalf</span></td>
+          </tr>
+          <tr>
+            <td data-label="Donnée / Data"><span class="fr">Informations techniques et erreurs : type d’appareil, système et version, taille d’écran, version de l’app, erreurs et plantages</span><span class="en">Technical information and errors: device type, operating system and version, screen size, app version, errors and crashes</span></td>
+            <td data-label="Par qui / By whom">PostHog</td>
+            <td data-label="Pourquoi / Why"><span class="fr">Compatibilité, stabilité et correction des erreurs</span><span class="en">Compatibility, stability and bug fixing</span></td>
+            <td data-label="Partagée / Shared"><span class="fr">Non, PostHog agit pour notre compte</span><span class="en">No, PostHog acts on our behalf</span></td>
+          </tr>
+          <tr>
             <td data-label="Donnée / Data"><span class="fr">Historique d’achats (thèmes débloqués)</span><span class="en">Purchase history (unlocked themes)</span></td>
             <td data-label="Par qui / By whom"><span class="fr">Google Play Billing, puis copie locale</span><span class="en">Google Play Billing, then a local copy</span></td>
             <td data-label="Pourquoi / Why"><span class="fr">Débloquer et restaurer les thèmes achetés</span><span class="en">Unlock and restore purchased themes</span></td>
@@ -485,7 +524,10 @@
         formulaire Google UMP ;
         <strong>intérêt légitime</strong> de Google / nôtre pour la sécurité,
         la fraude et, hors personnalisation, le fonctionnement technique des
-        pubs limitées selon les choix du formulaire de consentement.
+        pubs limitées selon les choix du formulaire de consentement. Nos
+        statistiques via PostHog reposent sur notre
+        <strong>intérêt légitime</strong> à mesurer l’usage de l’app, à
+        l’améliorer et à corriger ses erreurs.
       </p>
       <p class="en">
         Legal bases (GDPR): <strong>contract</strong> for the game and
@@ -493,7 +535,9 @@
         the EEA, UK and Switzerland, via Google’s UMP form;
         <strong>legitimate interests</strong> of Google / ours for security,
         fraud, and, outside personalisation, the technical serving of limited
-        ads according to the consent form.
+        ads according to the consent form. Our statistics through PostHog
+        rely on our <strong>legitimate interest</strong> in measuring how the
+        app is used, improving it and fixing errors.
       </p>
 
       <h2 id="pubs"><span class="fr">4. Publicités</span><span class="en">4. Advertising</span></h2>
@@ -552,32 +596,38 @@
         facturation) selon ses propres règles. Nous n’accédons pas à vos
         informations de paiement. L’app reçoit seulement l’identifiant du
         produit acheté, pour débloquer le thème et permettre « Restaurer les
-        achats ».
+        achats ». L’identifiant du produit et le statut de l’achat (commencé,
+        réussi, annulé ou échoué) sont aussi envoyés à PostHog pour nos
+        statistiques.
       </p>
       <p class="en">
         Paid themes are sold through <strong>Google Play Billing</strong>.
         Google processes the payment (card, Google account, billing history)
         under its own policy. We do not access your payment details. The app
         only receives the purchased product ID, so it can unlock the theme
-        and restore purchases.
+        and restore purchases. The product ID and purchase status (started,
+        completed, cancelled or failed) are also sent to PostHog for our
+        statistics.
       </p>
 
       <h2 id="local"><span class="fr">6. Stockage local</span><span class="en">6. On-device storage</span></h2>
-      <p class="fr">Sur l’appareil uniquement, l’app peut enregistrer :</p>
-      <p class="en">On the device only, the app may store:</p>
+      <p class="fr">Sur l’appareil, l’app peut enregistrer :</p>
+      <p class="en">On the device, the app may store:</p>
       <ul>
         <li class="fr">la liste des identifiants de thèmes achetés ;</li>
         <li class="en">the list of purchased theme IDs;</li>
-        <li class="fr">un indicateur pour ne plus afficher l’aide au premier lancement.</li>
-        <li class="en">a flag so first-launch help is not shown again.</li>
+        <li class="fr">un indicateur pour ne plus afficher l’aide au premier lancement ;</li>
+        <li class="en">a flag so first-launch help is not shown again;</li>
+        <li class="fr">un identifiant aléatoire et les statistiques en attente d’envoi à PostHog.</li>
+        <li class="en">a random ID and statistics waiting to be sent to PostHog.</li>
       </ul>
       <p class="fr">
-        Ces données restent dans le bac à sable Android. Elles sont effacées
+        Hormis ces envois à PostHog, ces données restent dans le bac à sable Android. Elles sont effacées
         si vous désinstallez l’application. Les thèmes débloqués par une pub
         ne sont pas sauvegardés : ils durent le temps de la session.
       </p>
       <p class="en">
-        This data stays in the Android app sandbox. It is deleted if you
+        Apart from those PostHog transmissions, this data stays in the Android app sandbox. It is deleted if you
         uninstall the app. Themes unlocked by watching an ad are not saved:
         they last for the session only.
       </p>
@@ -597,14 +647,18 @@
         d’appareil et des données d’interaction à Google, qui peut les
         utiliser à des fins publicitaires, d’analytics et de fraude, y compris
         avec des partenaires publicitaires. Ce n’est pas un partage que nous
-        opérons depuis un serveur à nous : le SDK est intégré à l’app.
+        opérons depuis un serveur à nous : le SDK est intégré à l’app. PostHog
+        traite nos statistiques pour notre compte, comme prestataire : nous ne
+        lui vendons pas ces données.
       </p>
       <p class="en">
         There is <strong>sharing</strong> with Google when you use an ad: the
         AdMob SDK sends device identifiers and interaction data to Google,
         which may use them for advertising, analytics and fraud prevention,
         including with advertising partners. We do not operate that sharing
-        from a server of ours: the SDK is built into the app.
+        from a server of ours: the SDK is built into the app. PostHog
+        processes our statistics on our behalf, as a service provider: we do
+        not sell it this data.
       </p>
       <p class="fr">
         En Californie (CCPA/CPRA), la publicité personnalisée peut être
@@ -620,17 +674,19 @@
 
       <h2 id="conservation"><span class="fr">8. Conservation</span><span class="en">8. Retention</span></h2>
       <p class="fr">
-        Nous ne conservons aucune base de données utilisateur. Les prénoms
+        Nous ne gérons aucun compte utilisateur. Les prénoms
         disparaissent à la fermeture de l’app. Les thèmes achetés restent sur
         l’appareil jusqu’à désinstallation (Google Play peut toujours
         restaurer l’achat). Google conserve les données AdMob et de facturation
-        selon ses durées propres.
+        selon ses durées propres. Les statistiques envoyées à PostHog sont
+        conservées pour une durée limitée, puis supprimées.
       </p>
       <p class="en">
-        We keep no user database. First names disappear when the app is
+        We keep no user accounts. First names disappear when the app is
         closed. Purchased themes stay on-device until uninstall (Google Play
         can still restore the purchase). Google retains AdMob and billing data
-        for its own periods.
+        for its own periods. Statistics sent to PostHog are kept for a limited
+        period, then deleted.
       </p>
 
       <h2 id="transferts"><span class="fr">9. Transferts hors UE</span><span class="en">9. International transfers</span></h2>
@@ -640,28 +696,48 @@
         contractuelles types et, le cas échéant, cadre de protection des
         données). Nous n’exportons pas nous-mêmes de fichiers utilisateurs.
       </p>
+      <p class="fr">
+        PostHog héberge nos statistiques dans l’Union européenne, à Francfort
+        (Allemagne). Certains de ses prestataires ou de ses équipes situés hors
+        de l’UE peuvent y accéder. PostHog encadre ces transferts par des
+        mécanismes tels que les clauses contractuelles types ou le cadre de
+        protection des données.
+      </p>
       <p class="en">
         Google may process data in the United States and other countries.
         Those transfers rely on Google’s mechanisms (standard contractual
         clauses and, where applicable, a data-protection framework). We do
         not ourselves export user files.
       </p>
+      <p class="en">
+        PostHog hosts our statistics in the European Union, in Frankfurt
+        (Germany). Some of its providers or staff outside the EU may access
+        them. PostHog covers those transfers with mechanisms such as standard
+        contractual clauses or a data-protection framework.
+      </p>
 
       <h2 id="droits"><span class="fr">10. Vos droits</span><span class="en">10. Your rights</span></h2>
       <p class="fr">
         Selon votre lieu de résidence (notamment RGPD), vous pouvez demander
         l’accès, la rectification, l’effacement, la limitation, la
-        portabilité, l’opposition, et retirer votre consentement pub. Comme
-        nous n’avons pas de compte ni de serveur, l’effacement de ce que nous
-        contrôlons se fait en désinstallant l’app. Pour les données Google
+        portabilité, l’opposition, et retirer votre consentement pub. L’app n’a
+        pas de réglage pour désactiver les statistiques PostHog : la désinstaller
+        arrête leur envoi et efface les données locales, mais pas celles déjà
+        reçues par PostHog. Pour celles-ci, écrivez-nous. Comme elles ne sont
+        liées ni à un nom ni à un e-mail, nous ne pourrons peut-être pas les
+        retrouver ; elles sont de toute façon supprimées à la fin de leur durée
+        de conservation. Pour les données Google
         (pubs, achats), utilisez les outils Google ou écrivez-nous : nous vous
         indiquerons la marche à suivre.
       </p>
       <p class="en">
         Depending on where you live (including GDPR), you may request access,
         correction, deletion, restriction, portability, objection, and
-        withdrawal of ad consent. Because we have no account and no server,
-        deleting what we control means uninstalling the app. For Google data
+        withdrawal of ad consent. The app has no setting to turn off PostHog
+        statistics: uninstalling it stops them and deletes local data, but not
+        what PostHog has already received. For that data, email us. Because it
+        is not linked to a name or email address, we may be unable to find it;
+        it is deleted in any case at the end of its retention period. For Google data
         (ads, purchases), use Google’s tools or email us and we will point
         you to the right steps.
       </p>
@@ -691,16 +767,16 @@
 
       <h2 id="securite"><span class="fr">12. Sécurité</span><span class="en">12. Security</span></h2>
       <p class="fr">
-        Les communications avec Google (pubs et achats) passent par HTTPS/TLS.
+        Les communications avec Google (pubs et achats) et PostHog passent par HTTPS/TLS.
         Nous n’hébergeons pas de données de joueurs. Le stockage local bénéficie
         du cloisonnement Android. Aucune mesure n’est infaillible ; nous
-        limitons ce qui existe en ne collectant presque rien nous-mêmes.
+        limitons le risque en collectant uniquement les données décrites ici.
       </p>
       <p class="en">
-        Communications with Google (ads and purchases) use HTTPS/TLS. We do
+        Communications with Google (ads and purchases) and PostHog use HTTPS/TLS. We do
         not host player data. Local storage uses the Android sandbox. No
-        measure is perfect; we limit risk by collecting almost nothing
-        ourselves.
+        measure is perfect; we limit risk by collecting only the data
+        described here.
       </p>
 
       <h2 id="page"><span class="fr">13. Cette page web</span><span class="en">13. This web page</span></h2>
