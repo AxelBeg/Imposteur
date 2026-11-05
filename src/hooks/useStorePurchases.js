@@ -7,12 +7,27 @@ import {
 } from "../services/analytics";
 import { PRODUCT_SKUS, grantIdsForProduct } from "../services/themeProducts";
 
-export function useStorePurchases({ onGrantThemeIds, onPurchaseError }) {
+function isPaid(purchase) {
+  return purchase?.purchaseState === "purchased";
+}
+
+async function acknowledgePurchase(purchase) {
+  if (purchase.isAcknowledgedAndroid) return;
+  try {
+    await finishTransaction({ purchase, isConsumable: false });
+  } catch {
+    // Nouvel essai au prochain démarrage : Play rembourse après 3 jours sans confirmation.
+  }
+}
+
+export function useStorePurchases({ onGrantThemeIds, onPurchaseError, onPurchasePending }) {
   const grantRef = useRef(onGrantThemeIds);
   const errorRef = useRef(onPurchaseError);
+  const pendingNoticeRef = useRef(onPurchasePending);
   const pendingSkuRef = useRef(null);
   grantRef.current = onGrantThemeIds;
   errorRef.current = onPurchaseError;
+  pendingNoticeRef.current = onPurchasePending;
 
   const {
     connected,
@@ -24,17 +39,17 @@ export function useStorePurchases({ onGrantThemeIds, onPurchaseError }) {
     restorePurchases,
   } = useIAP({
     onPurchaseSuccess: async (purchase) => {
+      if (!isPaid(purchase)) {
+        if (purchase.purchaseState === "pending") pendingNoticeRef.current?.();
+        return;
+      }
       const granted = grantIdsForProduct(purchase.productId);
       if (granted.length) grantRef.current?.(granted);
       if (pendingSkuRef.current) {
         trackPurchaseCompleted(purchase.productId);
         pendingSkuRef.current = null;
       }
-      try {
-        await finishTransaction({ purchase, isConsumable: false });
-      } catch {
-        // ignore
-      }
+      await acknowledgePurchase(purchase);
     },
     onPurchaseError: (error) => {
       const sku = error.productId ?? pendingSkuRef.current;
@@ -44,8 +59,8 @@ export function useStorePurchases({ onGrantThemeIds, onPurchaseError }) {
         return;
       }
       if (error.code === ErrorCode.AlreadyOwned) {
-        const granted = grantIdsForProduct(error.productId ?? sku);
-        if (granted.length) grantRef.current?.(granted);
+        // L'achat possédé peut être encore en attente : on relit son état avant de débloquer.
+        getAvailablePurchases().catch(() => {});
         return;
       }
       trackPurchaseFailed(sku, error);
@@ -60,10 +75,10 @@ export function useStorePurchases({ onGrantThemeIds, onPurchaseError }) {
   }, [connected, fetchProducts, getAvailablePurchases]);
 
   useEffect(() => {
-    const themeIds = (availablePurchases ?? []).flatMap((purchase) =>
-      grantIdsForProduct(purchase.productId)
-    );
+    const paidPurchases = (availablePurchases ?? []).filter(isPaid);
+    const themeIds = paidPurchases.flatMap((purchase) => grantIdsForProduct(purchase.productId));
     if (themeIds.length) grantRef.current?.(themeIds);
+    paidPurchases.forEach(acknowledgePurchase);
   }, [availablePurchases]);
 
   const purchaseSku = useCallback(

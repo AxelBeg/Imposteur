@@ -45,6 +45,12 @@ export function ThemeAccessProvider({ children }) {
     onPurchaseError: (error) => {
       Alert.alert("Achat impossible", error.message || "Réessayez plus tard.");
     },
+    onPurchasePending: () => {
+      Alert.alert(
+        "Paiement en attente",
+        "Votre thème sera débloqué dès que Google Play aura confirmé le paiement."
+      );
+    },
   });
 
   useEffect(() => {
