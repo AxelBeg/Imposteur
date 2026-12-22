@@ -204,6 +204,7 @@ export default function GameFlow() {
         <ReadyScreen
           game={game}
           onReplay={replayGame}
+          showRoles={showRoles}
           onEditSettings={leaveToMenu}
           onLeave={leaveToMenu}
         />

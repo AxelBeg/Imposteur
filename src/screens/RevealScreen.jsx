@@ -14,9 +14,10 @@ import { colors, fonts } from "../theme/theme";
 import { useStyles } from "../theme/layout";
 import { useReduceMotion } from "../theme/motion";
 
-// Distribution des mots, un joueur a la fois. Le mot est sous une carte : il
-// ne s'affiche que tant que le joueur garde le doigt dessus, puis la carte se
-// retourne. « Joueur suivant » ne s'active qu'une fois le mot vu (revealed).
+// Distribution des mots, un joueur a la fois. Le mot est sous une carte : un
+// appui la retourne et le mot reste visible jusqu'a « Joueur suivant », qui
+// ne s'active qu'une fois le mot vu (revealed). Le joueur suivant retrouve
+// une carte cachee (l'ecran est remonte a chaque joueur).
 export default function RevealScreen({
   game,
   playerIndex,
@@ -29,7 +30,7 @@ export default function RevealScreen({
   const { t } = useI18n();
   const reduce = useReduceMotion();
   const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
-  const flip = useRef(new Animated.Value(0)).current;
+  const flip = useRef(new Animated.Value(revealed ? 1 : 0)).current;
   const player = game.players[playerIndex];
   const role = getRole(player.roleId);
   const total = game.players.length;
@@ -178,11 +179,6 @@ export default function RevealScreen({
       fontSize: fs(15),
       fontWeight: "800",
     },
-    releaseHint: {
-      marginTop: hp(8),
-      fontSize: fs(14),
-      color: colors.inkSecondary,
-    },
     footer: {
       width: "100%",
       gap: hp(10),
@@ -204,12 +200,11 @@ export default function RevealScreen({
     Animated.timing(flip, { toValue, duration, useNativeDriver: true }).start();
   };
 
-  const press = () => {
-    animateTo(1, 220);
-    if (!revealed) onReveal();
+  const reveal = () => {
+    if (revealed) return;
+    animateTo(1, 260);
+    onReveal();
   };
-
-  const release = () => animateTo(0, 160);
 
   const frontStyle = {
     opacity: flip.interpolate({ inputRange: [0, 0.5, 0.501, 1], outputRange: [1, 1, 0, 0] }),
@@ -270,11 +265,12 @@ export default function RevealScreen({
         <FadeIn from="rise" delay={250} style={styles.cardArea}>
           <Pressable
             style={styles.cardPress}
-            onPressIn={press}
-            onPressOut={release}
+            onPress={reveal}
+            disabled={revealed}
             accessibilityRole="button"
-            accessibilityLabel={t("revealHold")}
+            accessibilityLabel={t("revealTap")}
             accessibilityHint={t("revealA11y")}
+            accessibilityState={{ disabled: revealed }}
           >
             <Animated.View style={[styles.face, styles.front, frontStyle]} pointerEvents="none">
               <Text style={[styles.decor, { fontSize: fs(220), top: -hp(30), right: -fs(10) }]}>?</Text>
@@ -285,10 +281,10 @@ export default function RevealScreen({
                 <Image source={require("../../assets/logo_head.png")} style={styles.mascot} resizeMode="contain" />
               </View>
               <View style={styles.holdRow}>
-                <Ionicons name="hand-left-outline" size={fs(28)} color={colors.ink} />
-                <Text style={styles.holdText}>{t("revealHold")}</Text>
+                <Ionicons name="eye-outline" size={fs(28)} color={colors.ink} />
+                <Text style={styles.holdText}>{t("revealTap")}</Text>
               </View>
-              <Text style={styles.holdHint}>{t("revealHoldHint")}</Text>
+              <Text style={styles.holdHint}>{t("revealTapHint")}</Text>
             </Animated.View>
 
             <Animated.View style={[styles.face, styles.back, backStyle]} pointerEvents="none">
@@ -309,7 +305,6 @@ export default function RevealScreen({
                   </Text>
                 </View>
               ) : null}
-              <Text style={styles.releaseHint}>{t("revealRelease")}</Text>
             </Animated.View>
           </Pressable>
         </FadeIn>

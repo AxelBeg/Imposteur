@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Image, Modal, Pressable, ScrollView, Text, View } from "react-native";
+import { Ionicons } from "@react-native-vector-icons/ionicons";
 import BackButton from "../components/BackButton";
 import ConfirmModal from "../components/ConfirmModal";
 import FadeIn from "../components/FadeIn";
@@ -8,6 +9,7 @@ import HelpModal from "../components/HelpModal";
 import InfoButton from "../components/InfoButton";
 import PrimaryButton from "../components/PrimaryButton";
 import ScreenTitle from "../components/ScreenTitle";
+import WordPeekModal from "../components/WordPeekModal";
 import { t as translate, useI18n } from "../i18n";
 import { trackGameAbandoned, trackGameFinished } from "../services/analytics";
 import { createSpeakOrder, nextSpeakOrderAfterElimination } from "../services/gameSetup";
@@ -30,7 +32,7 @@ function joinNames(names) {
 
 const ROLE_ORDER = { imposteur: 0, fantome: 1, citoyen: 2 };
 
-export default function ReadyScreen({ game, onReplay, onEditSettings, onLeave }) {
+export default function ReadyScreen({ game, showRoles = true, onReplay, onEditSettings, onLeave }) {
   const { t } = useI18n();
   const [eliminatedIds, setEliminatedIds] = useState([]);
   const [eliminatedPlayers, setEliminatedPlayers] = useState([]);
@@ -38,6 +40,7 @@ export default function ReadyScreen({ game, onReplay, onEditSettings, onLeave })
   const [justEliminatedId, setJustEliminatedId] = useState(null);
   const [voteMode, setVoteMode] = useState(false);
   const [pendingVoteId, setPendingVoteId] = useState(null);
+  const [peekId, setPeekId] = useState(null);
   const [showHelp, setShowHelp] = useState(false);
   const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
   const [replaying, setReplaying] = useState(false);
@@ -47,8 +50,10 @@ export default function ReadyScreen({ game, onReplay, onEditSettings, onLeave })
   const justEliminated = game.players.find((player) => player.id === justEliminatedId);
   const justEliminatedRole = justEliminated ? getRole(justEliminated.roleId) : null;
   const pendingVote = game.players.find((player) => player.id === pendingVoteId);
+  const peekPlayer = game.players.find((player) => player.id === peekId);
   const showWinner = Boolean(winner) && !justEliminated;
   const finishedTracked = useRef(false);
+  const mountedAt = useRef(Date.now());
 
   useEffect(() => {
     if (!winner || finishedTracked.current) return;
@@ -129,6 +134,24 @@ export default function ReadyScreen({ game, onReplay, onEditSettings, onLeave })
       fontSize: fs(18),
       fontWeight: "700",
       color: colors.textPrimary,
+    },
+    rowLabel: {
+      flex: 1,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: wp(14),
+      alignSelf: "stretch",
+    },
+    peekButton: {
+      width: fs(44),
+      height: fs(44),
+      marginRight: -wp(6),
+      borderRadius: fs(22),
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    peekButtonPressed: {
+      backgroundColor: colors.surfaceStrong,
     },
     sectionTitle: {
       fontSize: fs(12),
@@ -569,32 +592,67 @@ export default function ReadyScreen({ game, onReplay, onEditSettings, onLeave })
         >
           {speakOrder.map((player, index) => {
             const first = index === 0;
+            // La pastille du 1er joueur n'apparait en « pop » qu'a l'arrivee sur
+            // l'ecran, pas a chaque passage en mode vote.
+            const numberContent = (
+              <Text style={[styles.numberText, first && styles.numberTextFirst]}>{index + 1}</Text>
+            );
+            const number =
+              first && Date.now() - mountedAt.current < 1500 ? (
+                <FadeIn from="pop" delay={550} style={[styles.number, styles.numberFirst]}>
+                  {numberContent}
+                </FadeIn>
+              ) : (
+                <View style={[styles.number, first && styles.numberFirst]}>{numberContent}</View>
+              );
+            const nameText = (
+              <Text style={styles.playerName} numberOfLines={1}>
+                {player.name}
+              </Text>
+            );
             return (
               <FadeIn key={player.id} from="left" distance={40} delay={120 + Math.min(index, 10) * 70}>
-                <Pressable
-                  disabled={!voteMode}
-                  onPress={() => setPendingVoteId(player.id)}
-                  accessibilityRole={voteMode ? "button" : undefined}
-                  accessibilityLabel={
-                    voteMode
-                      ? t("eliminateConfirm", { name: player.name })
-                      : first
-                        ? t("firstSpeakerA11y", { n: index + 1, name: player.name })
-                        : `${index + 1}. ${player.name}`
-                  }
-                  style={({ pressed }) => [
-                    styles.playerRow,
-                    voteMode && styles.playerRowVote,
-                    voteMode && pressed && styles.playerRowPressed,
-                  ]}
-                >
-                  <FadeIn from={first ? "pop" : "up"} distance={0} delay={first ? 550 : 0} style={[styles.number, first && styles.numberFirst]}>
-                    <Text style={[styles.numberText, first && styles.numberTextFirst]}>{index + 1}</Text>
-                  </FadeIn>
-                  <Text style={styles.playerName} numberOfLines={1}>
-                    {player.name}
-                  </Text>
-                </Pressable>
+                {voteMode ? (
+                  // En vote, toute la ligne sert a designer le joueur.
+                  <Pressable
+                    onPress={() => setPendingVoteId(player.id)}
+                    accessibilityRole="button"
+                    accessibilityLabel={t("eliminateConfirm", { name: player.name })}
+                    style={({ pressed }) => [
+                      styles.playerRow,
+                      styles.playerRowVote,
+                      pressed && styles.playerRowPressed,
+                    ]}
+                  >
+                    {number}
+                    {nameText}
+                  </Pressable>
+                ) : (
+                  // Hors vote, seul l'oeil est actif : revoir son mot.
+                  <View style={styles.playerRow}>
+                    <View
+                      style={styles.rowLabel}
+                      accessible
+                      accessibilityLabel={
+                        first
+                          ? t("firstSpeakerA11y", { n: index + 1, name: player.name })
+                          : `${index + 1}. ${player.name}`
+                      }
+                    >
+                      {number}
+                      {nameText}
+                    </View>
+                    <Pressable
+                      onPress={() => setPeekId(player.id)}
+                      hitSlop={6}
+                      accessibilityRole="button"
+                      accessibilityLabel={t("peekA11y", { name: player.name })}
+                      style={({ pressed }) => [styles.peekButton, pressed && styles.peekButtonPressed]}
+                    >
+                      <Ionicons name="eye-outline" size={fs(22)} color={colors.textSecondary} />
+                    </Pressable>
+                  </View>
+                )}
               </FadeIn>
             );
           })}
@@ -652,6 +710,8 @@ export default function ReadyScreen({ game, onReplay, onEditSettings, onLeave })
         />
 
         {eliminationModal}
+
+        <WordPeekModal player={peekPlayer} showRoles={showRoles} onClose={() => setPeekId(null)} />
       </View>
     </GradientScreen>
   );
