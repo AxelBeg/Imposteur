@@ -1,24 +1,32 @@
+import { t } from "../i18n";
 import { colors } from "../theme/theme";
 
 // Definition des roles disponibles dans une partie.
 // "fantome" n'a jamais de mot : le joueur doit deviner le theme en ecoutant
 // les autres, sans jamais trahir qu'il ne connait pas le mot secret.
+// label est lu a chaque rendu, dans la langue de l'interface.
 export const ROLES = [
   {
     id: "imposteur",
-    label: "Imposteur",
+    get label() {
+      return t("role_imposteur");
+    },
     hasWord: true,
     colors: colors.roles.imposteur,
   },
   {
     id: "citoyen",
-    label: "Citoyen",
+    get label() {
+      return t("role_citoyen");
+    },
     hasWord: true,
     colors: colors.roles.citoyen,
   },
   {
     id: "fantome",
-    label: "Fantôme",
+    get label() {
+      return t("role_fantome");
+    },
     hasWord: false,
     colors: colors.roles.fantome,
   },
@@ -69,12 +77,6 @@ export function isRoleCompositionValid(roleCounts, playerCount) {
   return REQUIRED_ROLE_IDS.every((roleId) => (roleCounts[roleId] || 0) >= 1);
 }
 
-const ROLE_PLURALS = {
-  imposteur: "imposteurs",
-  citoyen: "citoyens",
-  fantome: "fantômes",
-};
-
 export function countAliveByRole(players, eliminatedIds) {
   const eliminated = new Set(eliminatedIds);
   const counts = Object.fromEntries(ROLES.map((role) => [role.id, 0]));
@@ -98,8 +100,7 @@ export function getGameWinner(aliveCounts) {
 export function formatRoleCount(roleId, count) {
   const role = getRole(roleId);
   if (!role || count <= 0) return null;
-  const label = count > 1 ? ROLE_PLURALS[roleId] : role.label.toLowerCase();
-  return `${count} ${label}`;
+  return t("roleCount", { roleId, count });
 }
 
 export function formatRemainingRoles(aliveCounts) {

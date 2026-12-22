@@ -1,6 +1,4 @@
 export const FREE_THEME_ID = "general";
-export const FALLBACK_PRICE_LABEL = "1,99 €";
-export const FALLBACK_ALL_THEMES_PRICE_LABEL = "4,99 €";
 
 // SKUs a creer dans Google Play Console / App Store Connect.
 // Themes unitaires : 1,99 EUR. Pack : 4,99 EUR (product id `themes_all`).

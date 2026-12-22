@@ -44,6 +44,16 @@ Usage:
 Par defaut, le script traite le theme "general" et reutilise le modele
 FastText deja telecharge pour le projet LexiFight
 (backend/models/cc.fr.300.bin).
+
+Autres langues (--lang en) : la liste vient de words.<langue>.json (generee
+par build_translated_words.py) et le resultat va dans
+similarity_data.<langue>.json. Les vecteurs sont lus dans le fichier texte
+public cc.<langue>.300.vec.gz (voir fasttext_vectors.py), par defaut celui du
+projet lexik. Deux entrees qui partagent un mot ("dog" / "hot dog", "tennis"
+/ "table tennis") ne sont jamais proposees ensemble : la moyenne des vecteurs
+de mots gonfle leur score sans vraie proximite de sens.
+
+    python generate_similarity_data.py --lang en --theme general
 """
 
 import argparse
@@ -53,7 +63,8 @@ import os
 import random
 
 import numpy as np
-import fasttext
+
+from fasttext_vectors import build_phrase_matrix, load_vectors, needed_tokens, phrase_tokens
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_MODEL_PATH = os.path.join(
@@ -62,6 +73,13 @@ DEFAULT_MODEL_PATH = os.path.join(
 THEMES_DIR = os.path.join(SCRIPT_DIR, "..", "assets", "data", "themes")
 CACHE_ROOT_DIR = os.path.join(SCRIPT_DIR, ".cache")
 
+# Vecteurs texte publics des autres langues (fasttext.cc), deja telecharges
+# pour le projet lexik.
+DEFAULT_VEC_PATHS = {
+    "en": os.path.join(SCRIPT_DIR, "..", "..", "lexik", "backend", "models", "cc.en.300.vec.gz"),
+}
+
+DEFAULT_LANG = "fr"
 DEFAULT_THEME = "general"
 CANDIDATES_PER_LEVEL = 20
 SEED = 42
@@ -108,6 +126,21 @@ THEME_LEVEL_SCORE_RANGES = {
     },
 }
 
+# Memes tranches pour les listes des autres langues. Les seuils anglais sont
+# choisis pour que chaque niveau garde la meme part des paires du theme qu'en
+# francais : les scores des deux modeles ne sont pas directement comparables
+# (theme "general" : moyenne de 15 en anglais contre 21 en francais).
+THEME_LEVEL_SCORE_RANGES_BY_LANG = {
+    "fr": THEME_LEVEL_SCORE_RANGES,
+    "en": {
+        "general": {1: (None, 35), 2: (35, 47), 3: (47, None)},
+        "animaux": {1: (None, 37), 2: (37, 57), 3: (57, None)},
+        "sport": {1: (None, 32), 2: (32, 45), 3: (45, None)},
+        "nourriture": {1: (None, 39), 2: (39, 50), 3: (50, None)},
+        "metiers": {1: (None, 34), 2: (34, 45), 3: (45, None)},
+    },
+}
+
 
 def clean_word(word: str) -> str:
     """Meme normalisation que LexiFight (utils/helpers.clean_word)."""
@@ -123,9 +156,15 @@ def parse_args():
         help="Theme a traiter (dossier dans assets/data/themes/)",
     )
     parser.add_argument(
+        "--lang",
+        default=DEFAULT_LANG,
+        choices=sorted(THEME_LEVEL_SCORE_RANGES_BY_LANG.keys()),
+        help="Langue de la liste (fr = words.json, sinon words.<langue>.json)",
+    )
+    parser.add_argument(
         "--model",
-        default=DEFAULT_MODEL_PATH,
-        help="Chemin vers le modele FastText (.bin)",
+        default=None,
+        help="Chemin vers le modele FastText (.bin en francais, .vec.gz sinon)",
     )
     parser.add_argument(
         "--candidates-per-level",
@@ -200,6 +239,8 @@ def get_similarity_matrix(cache_dir, words, model_path, force_recompute):
             print("Matrice de similarite recuperee depuis le cache (modele non recharge).")
             return cached
 
+    import fasttext  # francais uniquement (.bin) : paquet lourd a installer
+
     print(f"Chargement du modele FastText depuis {model_path} ...")
     model = fasttext.load_model(model_path)
     print("Modele charge.")
@@ -209,13 +250,48 @@ def get_similarity_matrix(cache_dir, words, model_path, force_recompute):
     return similarity_matrix
 
 
-def build_levels_for_word(word_index, similarity_row, words, candidates_per_level, level_ranges):
+def get_phrase_similarity_matrix(cache_dir, words, vec_path, lang, force_recompute):
+    """Equivalent de get_similarity_matrix pour les vecteurs texte (.vec.gz)."""
+    if not force_recompute:
+        cached = load_cached_similarity_matrix(cache_dir, words, vec_path)
+        if cached is not None:
+            print("Matrice de similarite recuperee depuis le cache.")
+            return cached
+
+    vectors = load_vectors(vec_path, needed_tokens(words, lang))
+    similarity_matrix, missing = build_phrase_matrix(words, vectors, lang)
+    if missing:
+        raise SystemExit(
+            f"{len(missing)} mot(s) sans vecteur dans {vec_path} : {missing}\n"
+            "Remplace-les dans scripts/translations/ puis relance build_translated_words.py."
+        )
+    save_cached_similarity_matrix(cache_dir, similarity_matrix, words, vec_path)
+    return similarity_matrix
+
+
+def shared_token_pairs(words, lang):
+    """Masque (N, N) des paires d'entrees qui partagent un mot porteur."""
+    token_sets = [{variants[0] for variants in phrase_tokens(w, lang)} for w in words]
+    n = len(words)
+    mask = np.zeros((n, n), dtype=bool)
+    for i in range(n):
+        for j in range(i + 1, n):
+            if token_sets[i] & token_sets[j]:
+                mask[i, j] = mask[j, i] = True
+    return mask
+
+
+def build_levels_for_word(
+    word_index, similarity_row, words, candidates_per_level, level_ranges, excluded=None
+):
+    """excluded (optionnel) : booleens, True pour les mots a ne jamais proposer."""
     levels = {}
     for level, (lo, hi) in level_ranges.items():
         matching_indices = [
             idx
             for idx in range(len(words))
             if idx != word_index
+            and (excluded is None or not excluded[idx])
             and (lo is None or similarity_row[idx] > lo)
             and (hi is None or similarity_row[idx] <= hi)
         ]
@@ -234,31 +310,51 @@ def main():
     args = parse_args()
     random.seed(SEED)
 
-    model_path = os.path.abspath(args.model)
+    is_french = args.lang == "fr"
+    default_model = DEFAULT_MODEL_PATH if is_french else DEFAULT_VEC_PATHS[args.lang]
+    model_path = os.path.abspath(args.model or default_model)
     if not os.path.exists(model_path):
         raise FileNotFoundError(
             f"Modele FastText introuvable: {model_path}\n"
             "Precise son emplacement avec --model."
         )
 
+    level_ranges = THEME_LEVEL_SCORE_RANGES_BY_LANG[args.lang].get(args.theme)
+    if level_ranges is None:
+        raise SystemExit(f"Pas de seuils pour le theme '{args.theme}' en '{args.lang}'.")
+
+    suffix = "" if is_french else f".{args.lang}"
     theme_dir = os.path.join(THEMES_DIR, args.theme)
-    words_path = os.path.join(theme_dir, "words.json")
-    output_path = os.path.join(theme_dir, "similarity_data.json")
-    cache_dir = os.path.join(CACHE_ROOT_DIR, args.theme)
-    level_ranges = THEME_LEVEL_SCORE_RANGES[args.theme]
+    words_path = os.path.join(theme_dir, f"words{suffix}.json")
+    output_path = os.path.join(theme_dir, f"similarity_data{suffix}.json")
+    cache_dir = os.path.join(CACHE_ROOT_DIR, f"{args.theme}{suffix}")
 
     with open(words_path, "r", encoding="utf-8") as f:
         words = json.load(f)
-    print(f"Theme '{args.theme}': {len(words)} mots charges depuis {words_path}")
+    print(f"Theme '{args.theme}' ({args.lang}): {len(words)} mots charges depuis {words_path}")
 
-    similarity_matrix = get_similarity_matrix(cache_dir, words, model_path, args.force_recompute)
+    if is_french:
+        similarity_matrix = get_similarity_matrix(
+            cache_dir, words, model_path, args.force_recompute
+        )
+        excluded = None
+    else:
+        similarity_matrix = get_phrase_similarity_matrix(
+            cache_dir, words, model_path, args.lang, args.force_recompute
+        )
+        excluded = shared_token_pairs(words, args.lang)
 
     print("Repartition des candidats par tranche de score (niveaux 1 a 3)...")
     result = {}
     empty_levels_count = 0
     for i, word in enumerate(words):
         levels = build_levels_for_word(
-            i, similarity_matrix[i], words, args.candidates_per_level, level_ranges
+            i,
+            similarity_matrix[i],
+            words,
+            args.candidates_per_level,
+            level_ranges,
+            None if excluded is None else excluded[i],
         )
         result[word] = levels
         empty_levels_count += sum(1 for c in levels.values() if len(c) == 0)

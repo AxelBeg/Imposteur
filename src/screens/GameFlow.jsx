@@ -1,9 +1,12 @@
 import { useEffect, useState } from "react";
+import { StyleSheet, View } from "react-native";
+import FadeIn from "../components/FadeIn";
 import { trackGameStarted, trackScreen } from "../services/analytics";
 import { createGame } from "../services/gameSetup";
 import { defaultRoleCounts } from "../services/roles";
 import { useThemeAccess } from "../services/ThemeAccessContext";
 import { DEFAULT_THEME_ID, MAX_SIMILARITY } from "../services/wordSelector";
+import { colors } from "../theme/theme";
 import HomeScreen from "./HomeScreen";
 import MenuScreen from "./MenuScreen";
 import ReadyScreen from "./ReadyScreen";
@@ -118,6 +121,18 @@ export default function GameFlow() {
     }
   };
 
+  // Fondu court entre deux ecrans (la cle change a chaque ecran et a chaque
+  // joueur de la distribution) ; chaque ecran joue ensuite sa propre entree.
+  const transitionKey = screen === "reveal" ? `reveal-${revealIndex}` : screen;
+  return (
+    <View style={styles.root}>
+      <FadeIn key={transitionKey} from="up" distance={0} duration={220} style={styles.root}>
+        {renderScreen()}
+      </FadeIn>
+    </View>
+  );
+
+  function renderScreen() {
   switch (screen) {
     case "menu":
       return (
@@ -160,6 +175,8 @@ export default function GameFlow() {
       return (
         <SettingsScreen
           themeId={themeId}
+          playerCount={players.length}
+          roleCounts={roleCounts}
           similarity={similarity}
           onChangeSimilarity={setSimilarity}
           showRoles={showRoles}
@@ -199,4 +216,12 @@ export default function GameFlow() {
     default:
       return null;
   }
+  }
 }
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+});

@@ -39,16 +39,27 @@ def _require_api_key():
         )
 
 
+def _auth():
+    """TMDb fournit deux identifiants : la "cle API" (v3, courte, passee en
+    parametre api_key) et le "jeton d'acces en lecture" (v4, un JWT long
+    commencant par "eyJ", passe en en-tete Authorization). Les deux sont
+    acceptes. Le jeton reste hors de l'URL, donc hors des messages d'erreur."""
+    if API_KEY.startswith("eyJ"):
+        return {}, {"Authorization": f"Bearer {API_KEY}"}
+    return {"api_key": API_KEY}, {}
+
+
 def _get(path, params=None):
     _require_api_key()
     url = f"{BASE_URL}{path}"
-    query = {"api_key": API_KEY, "language": DEFAULT_LANGUAGE}
+    auth_params, headers = _auth()
+    query = {**auth_params, "language": DEFAULT_LANGUAGE}
     if params:
         query.update(params)
 
     last_error = None
     for attempt in range(1, MAX_RETRIES + 1):
-        response = requests.get(url, params=query, timeout=15)
+        response = requests.get(url, params=query, headers=headers, timeout=15)
         if response.status_code == 429:
             retry_after = float(response.headers.get("Retry-After", RETRY_DELAY_SECONDS))
             time.sleep(retry_after)

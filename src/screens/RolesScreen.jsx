@@ -1,10 +1,14 @@
 import { useState } from "react";
-import { Text, TouchableOpacity, View } from "react-native";
+import { Text, View } from "react-native";
 import BackButton from "../components/BackButton";
 import Counter from "../components/Counter";
+import FadeIn from "../components/FadeIn";
+import GradientScreen from "../components/GradientScreen";
 import HelpModal from "../components/HelpModal";
 import InfoButton from "../components/InfoButton";
-import Screen from "../components/Screen";
+import PrimaryButton from "../components/PrimaryButton";
+import ScreenTitle from "../components/ScreenTitle";
+import { useI18n } from "../i18n";
 import { isRoleCompositionValid, ROLES, totalRoleCount } from "../services/roles";
 import { colors } from "../theme/theme";
 import { useStyles } from "../theme/layout";
@@ -17,32 +21,16 @@ export default function RolesScreen({
   onNext,
   onBack,
 }) {
+  const { t } = useI18n();
   const [showHelp, setShowHelp] = useState(false);
   const total = totalRoleCount(roleCounts);
   const isValid = isRoleCompositionValid(roleCounts, playerCount);
-  const { styles } = useStyles(({ wp, hp, fs, shadows, page }) => ({
-    safeArea: {
-      flex: 1,
-      backgroundColor: colors.background,
-    },
+  const { styles } = useStyles(({ hp, fs, page }) => ({
     container: {
       flex: 1,
       paddingHorizontal: page.paddingHorizontal,
       paddingTop: page.paddingTop,
       alignItems: "center",
-    },
-    title: {
-      fontSize: fs(28),
-      fontWeight: "800",
-      color: colors.textPrimary,
-      textAlign: "center",
-    },
-    subtitle: {
-      fontSize: fs(14),
-      color: colors.textSecondary,
-      textAlign: "center",
-      marginTop: page.subtitleMarginTop,
-      marginBottom: page.sectionGap,
     },
     rolesList: {
       width: "100%",
@@ -52,12 +40,13 @@ export default function RolesScreen({
       marginTop: hp(20),
       fontSize: fs(15),
       fontWeight: "800",
+      textAlign: "center",
     },
     totalValid: {
-      color: colors.primary,
+      color: colors.primaryText,
     },
     totalInvalid: {
-      color: colors.secondary,
+      color: colors.secondaryText,
     },
     footer: {
       width: "100%",
@@ -65,90 +54,54 @@ export default function RolesScreen({
       marginTop: "auto",
       paddingBottom: hp(24),
     },
-    button: {
-      width: "100%",
-      backgroundColor: colors.primary,
-      paddingVertical: hp(16),
-      borderRadius: fs(30),
-      alignItems: "center",
-      ...shadows.button,
-    },
-    buttonDisabled: {
-      backgroundColor: colors.disabled,
-      shadowOpacity: 0,
-      elevation: 0,
-    },
-    buttonText: {
-      color: colors.onPrimary,
-      fontSize: fs(16),
-      fontWeight: "700",
-    },
   }));
 
   return (
-    <Screen style={styles.safeArea}>
+    <GradientScreen variant="setup">
       <View style={styles.container}>
         <BackButton onPress={onBack} />
         <InfoButton onPress={() => setShowHelp(true)} />
 
-        <Text style={styles.title}>Les rôles</Text>
-        <Text style={styles.subtitle}>
-          Répartissez les rôles
-        </Text>
+        <ScreenTitle title={t("rolesTitle").toUpperCase()} subtitle={t("rolesSubtitle")} from="right" />
 
         <View style={styles.rolesList}>
-          {ROLES.map((role) => (
+          {ROLES.map((role, index) => (
+            <FadeIn key={role.id} from="right" delay={80 + index * 70}>
             <Counter
-              key={role.id}
               label={role.label}
               value={roleCounts[role.id] || 0}
               onIncrement={() => onIncrementRole(role.id)}
               onDecrement={() => onDecrementRole(role.id)}
               minValue={0}
               maxValue={playerCount}
-              accentColor={colors.primary}
+              accentColor={colors.primaryText}
             />
+            </FadeIn>
           ))}
         </View>
 
-        <Text style={[styles.total, isValid ? styles.totalValid : styles.totalInvalid]}>
-          {total} / {playerCount} joueurs assignés
-        </Text>
+        <FadeIn from="right" delay={300}>
+          <Text style={[styles.total, isValid ? styles.totalValid : styles.totalInvalid]}>
+            {t("playersAssigned", { total, count: playerCount })}
+          </Text>
+        </FadeIn>
 
-        <View style={styles.footer}>
-          <TouchableOpacity
-            style={[styles.button, !isValid && styles.buttonDisabled]}
-            onPress={onNext}
-            disabled={!isValid}
-          >
-            <Text style={styles.buttonText}>Suivant</Text>
-          </TouchableOpacity>
-        </View>
+        <FadeIn from="up" delay={360} style={styles.footer}>
+          <PrimaryButton label={t("next")} onPress={onNext} disabled={!isValid} />
+        </FadeIn>
 
         <HelpModal
           visible={showHelp}
-          title="Les rôles"
-          lead="Choisissez combien de joueurs auront chaque rôle. Le total doit correspondre au nombre de joueurs."
-          sections={[
-            {
-              title: "Citoyen",
-              color: colors.roles.citoyen.accent,
-              text: "Reçoit le mot secret. Doit se reconnaître entre citoyens, sans donner trop d'indices aux autres.",
-            },
-            {
-              title: "Imposteur",
-              color: colors.roles.imposteur.accent,
-              text: "Reçoit un mot différent, proche de celui des citoyens. Doit se fondre dans la discussion sans se faire démasquer.",
-            },
-            {
-              title: "Fantôme",
-              color: colors.roles.fantome.accent,
-              text: "Ne reçoit aucun mot. Doit deviner le thème en écoutant, sans révéler qu'il ne connaît pas le mot secret.",
-            },
-          ]}
+          title={t("rolesTitle")}
+          lead={t("rolesHelpLead")}
+          sections={["citoyen", "imposteur", "fantome"].map((roleId) => ({
+            title: t(`role_${roleId}`),
+            color: colors.roles[roleId].accent,
+            text: t(`roleHelp_${roleId}`),
+          }))}
           onClose={() => setShowHelp(false)}
         />
       </View>
-    </Screen>
+    </GradientScreen>
   );
 }

@@ -17,6 +17,7 @@ taille de la liste de films change significativement.
 
 Usage:
     python generate_movie_similarity_data.py [--input raw_movies_tmdb.json] [--candidates-per-level 20]
+    python generate_movie_similarity_data.py --lang en   # titres de scripts/translations/en/films.json
 """
 
 import argparse
@@ -30,6 +31,7 @@ from movie_similarity import build_similarity_matrix
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_INPUT = os.path.join(SCRIPT_DIR, "raw_movies_tmdb.json")
 THEME_DIR = os.path.join(SCRIPT_DIR, "..", "assets", "data", "themes", "films")
+TRANSLATIONS_DIR = os.path.join(SCRIPT_DIR, "translations")
 
 # Libelles des 3 niveaux (coherents avec generate_similarity_data.LEVEL_LABELS).
 LEVEL_LABELS = {
@@ -55,6 +57,7 @@ MOVIE_LEVEL_SCORE_RANGES = {
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", default=DEFAULT_INPUT, help="Dump JSON de metadonnees TMDb")
+    parser.add_argument("--lang", default="fr", help="Langue des titres (fr = titres TMDb)")
     parser.add_argument(
         "--candidates-per-level",
         type=int,
@@ -72,6 +75,23 @@ def main():
         movies = json.load(f)
     print(f"{len(movies)} films charges depuis {args.input}")
 
+    suffix = ""
+    if args.lang != "fr":
+        # Liste traduite (build_translated_words.py) : seuls les films gardes
+        # dans cette langue, sous leur titre local. Les metadonnees TMDb ne
+        # dependent pas de la langue, mais le poids des mots-cles depend du
+        # corpus : la matrice est donc recalculee sur ce sous-ensemble.
+        mapping_path = os.path.join(TRANSLATIONS_DIR, args.lang, "films.json")
+        with open(mapping_path, "r", encoding="utf-8") as f:
+            translations = json.load(f)["translations"]
+        movies = [
+            {**movie, "title": translations[movie["title"]]}
+            for movie in movies
+            if translations.get(movie["title"])
+        ]
+        suffix = f".{args.lang}"
+        print(f"{len(movies)} films gardes en '{args.lang}' ({mapping_path})")
+
     titles = [movie["title"] for movie in movies]
     similarity_matrix = build_similarity_matrix(movies)
 
@@ -85,7 +105,7 @@ def main():
         result[title] = levels
         empty_levels_count += sum(1 for c in levels.values() if len(c) == 0)
 
-    output_path = os.path.join(THEME_DIR, "similarity_data.json")
+    output_path = os.path.join(THEME_DIR, f"similarity_data{suffix}.json")
     os.makedirs(THEME_DIR, exist_ok=True)
     with open(output_path, "w", encoding="utf-8") as f:
         json.dump(result, f, ensure_ascii=False)

@@ -1,26 +1,43 @@
 import { useEffect, useRef, useState } from "react";
-import { Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { Ionicons } from "@react-native-vector-icons/ionicons";
+import { Image, Modal, Pressable, ScrollView, Text, View } from "react-native";
 import BackButton from "../components/BackButton";
 import ConfirmModal from "../components/ConfirmModal";
-import Screen from "../components/Screen";
+import FadeIn from "../components/FadeIn";
+import GradientScreen from "../components/GradientScreen";
+import HelpModal from "../components/HelpModal";
+import InfoButton from "../components/InfoButton";
+import PrimaryButton from "../components/PrimaryButton";
+import ScreenTitle from "../components/ScreenTitle";
+import { t as translate, useI18n } from "../i18n";
 import { trackGameAbandoned, trackGameFinished } from "../services/analytics";
 import { createSpeakOrder, nextSpeakOrderAfterElimination } from "../services/gameSetup";
-import { hideHowToPlay, shouldShowHowToPlay } from "../services/howToPlay";
+import { shouldShowHowToPlay } from "../services/howToPlay";
 import {
   formatRemainingRoles,
   getGameWinner,
   getRole,
   countAliveByRole,
 } from "../services/roles";
-import { colors } from "../theme/theme";
+import { capitalizeWord } from "../services/wordSelector";
+import { colors, fonts } from "../theme/theme";
 import { useStyles } from "../theme/layout";
 
+// « Léa », « Léa et Hugo », « Léa, Hugo et Inès ».
+function joinNames(names) {
+  if (names.length <= 1) return names[0] ?? "";
+  return `${names.slice(0, -1).join(", ")} ${translate("and")} ${names[names.length - 1]}`;
+}
+
+const ROLE_ORDER = { imposteur: 0, fantome: 1, citoyen: 2 };
+
 export default function ReadyScreen({ game, onReplay, onEditSettings, onLeave }) {
+  const { t } = useI18n();
   const [eliminatedIds, setEliminatedIds] = useState([]);
   const [eliminatedPlayers, setEliminatedPlayers] = useState([]);
   const [speakOrder, setSpeakOrder] = useState(() => createSpeakOrder(game.players));
   const [justEliminatedId, setJustEliminatedId] = useState(null);
+  const [voteMode, setVoteMode] = useState(false);
+  const [pendingVoteId, setPendingVoteId] = useState(null);
   const [showHelp, setShowHelp] = useState(false);
   const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
   const [replaying, setReplaying] = useState(false);
@@ -29,6 +46,7 @@ export default function ReadyScreen({ game, onReplay, onEditSettings, onLeave })
   const remaining = formatRemainingRoles(aliveCounts);
   const justEliminated = game.players.find((player) => player.id === justEliminatedId);
   const justEliminatedRole = justEliminated ? getRole(justEliminated.roleId) : null;
+  const pendingVote = game.players.find((player) => player.id === pendingVoteId);
   const showWinner = Boolean(winner) && !justEliminated;
   const finishedTracked = useRef(false);
 
@@ -42,107 +60,229 @@ export default function ReadyScreen({ game, onReplay, onEditSettings, onLeave })
     });
   }, [winner, game, eliminatedIds.length]);
 
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const show = await shouldShowHowToPlay();
+      if (!cancelled && show) setShowHelp(true);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const { styles, fs } = useStyles(({ wp, hp, fs, shadows, page }) => ({
-    safeArea: {
-      flex: 1,
-      backgroundColor: colors.background,
-    },
     container: {
       flex: 1,
       paddingHorizontal: page.paddingHorizontal,
       paddingTop: page.paddingTop,
-      alignItems: "center",
-    },
-    infoButton: {
-      position: "absolute",
-      right: wp(20),
-      top: hp(10),
-      width: fs(40),
-      height: fs(40),
-      borderRadius: fs(20),
-      backgroundColor: colors.surface,
-      alignItems: "center",
-      justifyContent: "center",
-      zIndex: 1,
-    },
-    title: {
-      fontSize: fs(26),
-      fontWeight: "800",
-      color: colors.textPrimary,
-      textAlign: "center",
-    },
-    titleWon: {
-      color: colors.primary,
-    },
-    titleLost: {
-      color: colors.secondary,
-    },
-    subtitle: {
-      fontSize: fs(14),
-      color: colors.textSecondary,
-      textAlign: "center",
-      marginTop: page.subtitleMarginTop,
-      marginBottom: page.sectionGap,
     },
     list: {
       flex: 1,
-      width: "100%",
     },
     listContent: {
       gap: hp(10),
       paddingBottom: hp(12),
     },
     playerRow: {
+      minHeight: hp(62),
       flexDirection: "row",
       alignItems: "center",
-      gap: wp(10),
-      width: "100%",
+      gap: wp(14),
+      paddingHorizontal: wp(16),
       backgroundColor: colors.surface,
+      borderColor: colors.border,
+      borderWidth: 1,
       borderRadius: fs(18),
-      paddingVertical: hp(12),
-      paddingHorizontal: wp(14),
-      borderWidth: wp(1.5),
-      borderColor: "transparent",
     },
-    playerInfo: {
-      flex: 1,
-      gap: hp(2),
+    playerRowVote: {
+      borderColor: "rgba(255,158,158,0.55)",
+      borderStyle: "dashed",
+    },
+    playerRowPressed: {
+      backgroundColor: "rgba(224,49,49,0.30)",
+      borderColor: colors.secondaryText,
+      borderStyle: "solid",
+    },
+    number: {
+      width: fs(34),
+      height: fs(34),
+      borderRadius: fs(17),
+      backgroundColor: colors.surfaceStrong,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    numberFirst: {
+      backgroundColor: colors.primary,
+    },
+    numberText: {
+      fontFamily: fonts.display,
+      fontSize: fs(18),
+      paddingTop: fs(3),
+      color: "#E6E2FF",
+    },
+    numberTextFirst: {
+      color: colors.onPrimary,
     },
     playerName: {
-      fontSize: fs(16),
+      flex: 1,
+      fontSize: fs(18),
       fontWeight: "700",
       color: colors.textPrimary,
     },
-    playerNameEliminated: {
-      color: colors.textSecondary,
-    },
-    playerRole: {
+    sectionTitle: {
       fontSize: fs(12),
       fontWeight: "800",
-      textTransform: "uppercase",
-      letterSpacing: wp(0.6),
+      letterSpacing: wp(1.5),
+      color: colors.textMuted,
+      marginTop: hp(10),
+      marginBottom: hp(2),
     },
-    eliminateButton: {
-      paddingVertical: hp(8),
-      paddingHorizontal: wp(14),
-      borderRadius: fs(20),
-      backgroundColor: colors.secondarySoft,
+    grid: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: wp(8),
     },
-    eliminateButtonText: {
-      fontSize: fs(13),
+    cell: {
+      width: "48.5%",
+      minHeight: hp(48),
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: wp(6),
+      paddingHorizontal: wp(12),
+      borderRadius: fs(14),
+      borderWidth: 1,
+    },
+    cellName: {
+      flexShrink: 1,
+      fontSize: fs(15),
+      fontWeight: "700",
+      color: "#E6E2FF",
+    },
+    cellNameEliminated: {
+      textDecorationLine: "line-through",
+    },
+    cellRole: {
+      fontSize: fs(11),
       fontWeight: "800",
-      color: colors.secondary,
+      letterSpacing: wp(0.8),
+      textTransform: "uppercase",
     },
+    footer: {
+      gap: hp(10),
+      paddingTop: hp(12),
+      paddingBottom: hp(20),
+    },
+    footerHint: {
+      fontSize: fs(13),
+      color: colors.textSecondary,
+      textAlign: "center",
+    },
+    // Fin de partie
+    endContainer: {
+      flex: 1,
+      paddingHorizontal: page.paddingHorizontal,
+      paddingTop: hp(20),
+    },
+    endHeader: {
+      alignItems: "center",
+      gap: hp(4),
+    },
+    mascot: {
+      width: fs(92),
+      height: fs(92),
+    },
+    endTitle: {
+      fontFamily: fonts.display,
+      fontSize: fs(34),
+      lineHeight: fs(38),
+      paddingTop: fs(6),
+      color: colors.textPrimary,
+      textAlign: "center",
+      textShadowOffset: { width: 0, height: fs(4) },
+      textShadowRadius: 0,
+    },
+    endSubtitle: {
+      fontSize: fs(15),
+      color: "#FFF0F4",
+      textAlign: "center",
+    },
+    duel: {
+      flexDirection: "row",
+      gap: wp(10),
+      marginTop: hp(18),
+    },
+    duelCard: {
+      flex: 1,
+      minHeight: hp(140),
+      borderRadius: fs(22),
+      backgroundColor: colors.card,
+      alignItems: "center",
+      justifyContent: "center",
+      gap: hp(8),
+      paddingHorizontal: wp(8),
+      boxShadow: `0px ${hp(6)}px 0px rgba(0,0,0,0.18)`,
+    },
+    duelCardImpostor: {
+      boxShadow: `0px 0px 0px ${fs(3)}px ${colors.primary}, 0px ${hp(6)}px 0px rgba(0,0,0,0.18)`,
+    },
+    duelLabel: {
+      fontSize: fs(12),
+      fontWeight: "800",
+      letterSpacing: wp(1.5),
+      textTransform: "uppercase",
+    },
+    duelWord: {
+      fontFamily: fonts.display,
+      fontSize: fs(26),
+      lineHeight: fs(30),
+      paddingTop: fs(4),
+      color: colors.ink,
+      textAlign: "center",
+    },
+    vsWrap: {
+      position: "absolute",
+      left: 0,
+      right: 0,
+      top: 0,
+      bottom: 0,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    vs: {
+      width: fs(46),
+      height: fs(46),
+      borderRadius: fs(23),
+      backgroundColor: colors.primary,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    vsText: {
+      fontFamily: fonts.display,
+      fontSize: fs(16),
+      paddingTop: fs(3),
+      color: colors.onPrimary,
+    },
+    ghostLine: {
+      marginTop: hp(8),
+      fontSize: fs(13),
+      color: "#FFE0EA",
+      textAlign: "center",
+    },
+    // Fenetre d'elimination
     overlay: {
       flex: 1,
-      backgroundColor: "rgba(36, 31, 61, 0.5)",
+      backgroundColor: "rgba(8, 6, 28, 0.7)",
       justifyContent: "center",
       alignItems: "center",
       paddingHorizontal: page.paddingHorizontal,
     },
     eliminationSheet: {
       width: "100%",
-      backgroundColor: colors.background,
+      backgroundColor: colors.sheet,
+      borderColor: colors.border,
+      borderWidth: 1,
       borderRadius: fs(24),
       paddingVertical: hp(24),
       paddingHorizontal: wp(20),
@@ -150,17 +290,18 @@ export default function ReadyScreen({ game, onReplay, onEditSettings, onLeave })
       ...shadows.card,
     },
     eliminationName: {
-      fontSize: fs(22),
-      fontWeight: "800",
+      fontFamily: fonts.display,
+      fontSize: fs(30),
+      paddingTop: fs(4),
       color: colors.textPrimary,
       textAlign: "center",
     },
     eliminationRole: {
-      fontSize: fs(14),
+      fontSize: fs(15),
       fontWeight: "800",
       textTransform: "uppercase",
-      letterSpacing: wp(0.8),
-      marginTop: hp(6),
+      letterSpacing: wp(1),
+      marginTop: hp(4),
       marginBottom: hp(18),
     },
     remainingCard: {
@@ -168,7 +309,7 @@ export default function ReadyScreen({ game, onReplay, onEditSettings, onLeave })
       backgroundColor: colors.surface,
       borderRadius: fs(18),
       paddingVertical: hp(14),
-      paddingHorizontal: wp(18),
+      paddingHorizontal: wp(14),
       marginBottom: hp(20),
     },
     remainingTitle: {
@@ -186,88 +327,6 @@ export default function ReadyScreen({ game, onReplay, onEditSettings, onLeave })
       fontSize: fs(15),
       fontWeight: "700",
       color: colors.textSecondary,
-    },
-    helpSheet: {
-      width: "100%",
-      backgroundColor: colors.background,
-      borderRadius: fs(24),
-      paddingVertical: hp(24),
-      paddingHorizontal: wp(20),
-      ...shadows.card,
-    },
-    helpTitle: {
-      fontSize: fs(22),
-      fontWeight: "800",
-      color: colors.textPrimary,
-      textAlign: "center",
-      marginBottom: hp(16),
-    },
-    helpLead: {
-      fontSize: fs(15),
-      fontWeight: "600",
-      color: colors.textPrimary,
-      lineHeight: hp(22),
-      textAlign: "center",
-      marginBottom: hp(18),
-    },
-    helpSection: {
-      width: "100%",
-      backgroundColor: colors.surface,
-      borderRadius: fs(16),
-      paddingVertical: hp(14),
-      paddingHorizontal: wp(16),
-      marginBottom: hp(10),
-    },
-    helpSectionTitle: {
-      fontSize: fs(14),
-      fontWeight: "800",
-      textTransform: "uppercase",
-      letterSpacing: wp(0.6),
-      marginBottom: hp(6),
-    },
-    helpSectionText: {
-      fontSize: fs(14),
-      fontWeight: "600",
-      color: colors.textSecondary,
-      lineHeight: hp(20),
-    },
-    helpActions: {
-      marginTop: hp(8),
-      alignItems: "center",
-      gap: hp(4),
-    },
-    footer: {
-      width: "100%",
-      alignItems: "center",
-      paddingTop: hp(16),
-      paddingBottom: hp(24),
-      gap: hp(12),
-    },
-    button: {
-      width: "100%",
-      backgroundColor: colors.primary,
-      paddingVertical: hp(16),
-      borderRadius: fs(30),
-      alignItems: "center",
-      ...shadows.button,
-    },
-    buttonText: {
-      color: colors.onPrimary,
-      fontSize: fs(16),
-      fontWeight: "700",
-    },
-    secondaryButton: {
-      width: "100%",
-      borderColor: colors.primary,
-      borderWidth: wp(1),
-      paddingVertical: hp(16),
-      borderRadius: fs(30),
-      alignItems: "center"
-    },
-    secondaryButtonText: {
-      color: colors.primary,
-      fontSize: fs(15),
-      fontWeight: "700",
     },
   }));
 
@@ -307,231 +366,293 @@ export default function ReadyScreen({ game, onReplay, onEditSettings, onLeave })
     setJustEliminatedId(playerId);
   };
 
-  const dismissHelp = () => {
-    setShowHelp(false);
-  };
-
-  const neverShowHelp = () => {
-    hideHowToPlay();
-    setShowHelp(false);
+  const confirmVote = () => {
+    const id = pendingVoteId;
+    setPendingVoteId(null);
+    setVoteMode(false);
+    if (id !== null) eliminate(id);
   };
 
   const dismissElimination = () => {
     setJustEliminatedId(null);
   };
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      const show = await shouldShowHowToPlay();
-      if (!cancelled && show){
-        setShowHelp(true);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const helpModal = (
+    <HelpModal
+      visible={showHelp}
+      title={t("howToPlay")}
+      lead={t("howToPlayLead")}
+      sections={[
+        { title: t("citizens"), color: colors.roles.citoyen.accent, text: t("citizensHelp") },
+        { title: t("impostorsAndGhosts"), color: colors.roles.imposteur.accent, text: t("impostorsHelp") },
+      ]}
+      onClose={() => setShowHelp(false)}
+    />
+  );
 
-  const title =
-    showWinner && winner === "citizens_won"
-      ? "Les citoyens ont gagné !"
-      : showWinner && winner === "citizens_lost"
-        ? "Les citoyens ont perdu !"
-        : "À vous de jouer !";
+  const eliminationModal = (
+    <Modal
+      visible={Boolean(justEliminated && justEliminatedRole)}
+      transparent
+      animationType="fade"
+      onRequestClose={dismissElimination}
+    >
+      <View style={styles.overlay}>
+        <FadeIn from="pop" style={styles.eliminationSheet}>
+          <Text style={styles.eliminationName}>{justEliminated?.name.toUpperCase()}</Text>
+          <Text style={[styles.eliminationRole, { color: justEliminatedRole?.colors.accent }]}>
+            {justEliminatedRole?.label}
+          </Text>
+
+          <View style={styles.remainingCard}>
+            <Text style={styles.remainingTitle}>{t("remainingRoles")}</Text>
+            {remaining.length > 0 ? (
+              // Espaces insécables : la ligne ne se coupe qu'après un « · »,
+              // jamais entre un nombre et son rôle.
+              <Text style={styles.remainingLine}>
+                {remaining.map((part) => part.replace(/ /g, "\u00A0")).join("\u00A0· ")}
+              </Text>
+            ) : (
+              <Text style={styles.remainingEmpty}>{t("nobodyLeft")}</Text>
+            )}
+          </View>
+
+          <PrimaryButton label={t("continue")} onPress={dismissElimination} />
+        </FadeIn>
+      </View>
+    </Modal>
+  );
+
+  if (showWinner) {
+    const citizensWon = winner === "citizens_won";
+    const impostors = game.players.filter((player) => player.roleId === "imposteur");
+    const ghosts = game.players.filter((player) => player.roleId === "fantome");
+    const sortedPlayers = [...game.players].sort(
+      (a, b) => ROLE_ORDER[a.roleId] - ROLE_ORDER[b.roleId]
+    );
+
+    return (
+      <GradientScreen variant={citizensWon ? "won" : "lost"}>
+        <View style={styles.endContainer}>
+          <ScrollView style={styles.list} showsVerticalScrollIndicator={false}>
+            <View style={styles.endHeader}>
+              <FadeIn from="pop">
+                <Image source={require("../../assets/logo_head.png")} style={styles.mascot} resizeMode="contain" />
+              </FadeIn>
+              <FadeIn from="pop" delay={120} style={{ width: "100%" }}>
+                <Text
+                  style={[
+                    styles.endTitle,
+                    { textShadowColor: citizensWon ? "#1B2A6B" : "#5E0F33" },
+                  ]}
+                  accessibilityRole="header"
+                >
+                  {(citizensWon
+                    ? t("citizensWin")
+                    : t("impostorsWin", { count: impostors.length })
+                  ).toUpperCase()}
+                </Text>
+              </FadeIn>
+              <FadeIn delay={250}>
+                <Text style={styles.endSubtitle}>
+                  {citizensWon
+                    ? t("impostorsCaught", { count: impostors.length })
+                    : t("impostorsBluffed", {
+                        names: joinNames(impostors.map((player) => player.name)),
+                        count: impostors.length,
+                      })}
+                </Text>
+              </FadeIn>
+            </View>
+
+            <View style={styles.duel}>
+              <FadeIn from="left" distance={70} delay={350} style={styles.duelCard}>
+                <Text style={[styles.duelLabel, { color: colors.roles.citoyen.solid }]}>
+                  {t("wordsCitizens")}
+                </Text>
+                <Text style={styles.duelWord} numberOfLines={3} adjustsFontSizeToFit>
+                  {capitalizeWord(game.wordPair.citoyen).toUpperCase()}
+                </Text>
+              </FadeIn>
+              <FadeIn
+                from="right"
+                distance={70}
+                delay={350}
+                style={[styles.duelCard, styles.duelCardImpostor]}
+              >
+                <Text style={[styles.duelLabel, { color: colors.roles.imposteur.solid }]}>
+                  {t("wordsImpostors", { count: impostors.length })}
+                </Text>
+                <Text style={styles.duelWord} numberOfLines={3} adjustsFontSizeToFit>
+                  {capitalizeWord(game.wordPair.imposteur).toUpperCase()}
+                </Text>
+              </FadeIn>
+              <View style={styles.vsWrap} pointerEvents="none">
+                <FadeIn from="pop" delay={750} style={styles.vs}>
+                  <Text style={styles.vsText}>VS</Text>
+                </FadeIn>
+              </View>
+            </View>
+
+            {ghosts.length > 0 ? (
+              <FadeIn delay={900}>
+                <Text style={styles.ghostLine}>
+                  {t("ghostNoWord", {
+                    names: joinNames(ghosts.map((player) => player.name)),
+                    count: ghosts.length,
+                  })}
+                </Text>
+              </FadeIn>
+            ) : null}
+
+            <FadeIn delay={950}>
+              <Text style={[styles.sectionTitle, { color: "#FFD3E0" }]}>
+                {t("rolesSection").toUpperCase()}
+              </Text>
+            </FadeIn>
+            <View style={[styles.grid, { marginTop: 8 }]}>
+              {sortedPlayers.map((player, index) => {
+                const role = getRole(player.roleId);
+                const isImpostor = player.roleId === "imposteur";
+                return (
+                  <FadeIn
+                    key={player.id}
+                    delay={1000 + Math.min(index, 10) * 50}
+                    style={[
+                      styles.cell,
+                      isImpostor
+                        ? { backgroundColor: colors.primary, borderColor: colors.primary }
+                        : { backgroundColor: colors.surface, borderColor: colors.border },
+                    ]}
+                  >
+                    <Text
+                      style={[styles.cellName, { color: isImpostor ? colors.ink : colors.textPrimary }]}
+                      numberOfLines={1}
+                    >
+                      {player.name}
+                    </Text>
+                    <Text style={[styles.cellRole, { color: isImpostor ? "#7A1515" : role.colors.accent }]}>
+                      {role.label}
+                    </Text>
+                  </FadeIn>
+                );
+              })}
+            </View>
+          </ScrollView>
+
+          <FadeIn delay={1300} style={[styles.footer, { gap: 4 }]}>
+            <PrimaryButton label={t("replay")} onPress={replay} loading={replaying} />
+            <PrimaryButton label={t("mainMenu")} variant="link" onPress={onEditSettings} />
+          </FadeIn>
+        </View>
+        {helpModal}
+      </GradientScreen>
+    );
+  }
 
   return (
-    <Screen style={styles.safeArea}>
+    <GradientScreen variant="game">
       <View style={styles.container}>
-        <BackButton onPress={() => setShowLeaveConfirm(true)} />
-        <TouchableOpacity
-          style={styles.infoButton}
-          onPress={() => setShowHelp(true)}
-          hitSlop={fs(8)}
-          accessibilityLabel="Comment jouer"
-        >
-          <Ionicons name="information-circle-outline" size={fs(22)} color={colors.primary} />
-        </TouchableOpacity>
+        <BackButton icon="close" onPress={() => setShowLeaveConfirm(true)} />
+        <InfoButton onPress={() => setShowHelp(true)} accessibilityLabel={t("howToPlay")} />
 
-        <Text
-          style={[
-            styles.title,
-            showWinner && winner === "citizens_won" && styles.titleWon,
-            showWinner && winner === "citizens_lost" && styles.titleLost,
-          ]}
-        >
-          {title}
-        </Text>
-        <Text style={styles.subtitle}>
-          {showWinner
-            ? "La partie est terminée"
-            : speakOrder[0]
-              ? `C'est à ${speakOrder[0].name} de parler en premier`
-              : "Décidez qui il faut éliminer"}
-        </Text>
+        <ScreenTitle
+          title={t("yourTurn").toUpperCase()}
+          subtitle={voteMode ? t("votePick") : t("speakOrderHint")}
+          size={28}
+        />
 
         <ScrollView
           style={styles.list}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
         >
-          {[...speakOrder, ...eliminatedPlayers].map((player) => {
-            const eliminated = eliminatedIds.includes(player.id);
-            const role = getRole(player.roleId);
-            const revealRole = eliminated || showWinner;
-
+          {speakOrder.map((player, index) => {
+            const first = index === 0;
             return (
-              <View
-                key={player.id}
-                style={[
-                  styles.playerRow,
-                  revealRole && {
-                    backgroundColor: role.colors.background,
-                    borderColor: role.colors.border,
-                  },
-                ]}
-              >
-                <View style={styles.playerInfo}>
-                  <Text
-                    style={[
-                      styles.playerName,
-                      eliminated && styles.playerNameEliminated,
-                    ]}
-                  >
+              <FadeIn key={player.id} from="left" distance={40} delay={120 + Math.min(index, 10) * 70}>
+                <Pressable
+                  disabled={!voteMode}
+                  onPress={() => setPendingVoteId(player.id)}
+                  accessibilityRole={voteMode ? "button" : undefined}
+                  accessibilityLabel={
+                    voteMode
+                      ? t("eliminateConfirm", { name: player.name })
+                      : first
+                        ? t("firstSpeakerA11y", { n: index + 1, name: player.name })
+                        : `${index + 1}. ${player.name}`
+                  }
+                  style={({ pressed }) => [
+                    styles.playerRow,
+                    voteMode && styles.playerRowVote,
+                    voteMode && pressed && styles.playerRowPressed,
+                  ]}
+                >
+                  <FadeIn from={first ? "pop" : "up"} distance={0} delay={first ? 550 : 0} style={[styles.number, first && styles.numberFirst]}>
+                    <Text style={[styles.numberText, first && styles.numberTextFirst]}>{index + 1}</Text>
+                  </FadeIn>
+                  <Text style={styles.playerName} numberOfLines={1}>
                     {player.name}
                   </Text>
-                  {revealRole ? (
-                    <Text style={[styles.playerRole, { color: role.colors.accent }]}>
-                      {role.label}
-                    </Text>
-                  ) : null}
-                </View>
-
-                {!eliminated && !winner && !justEliminatedId ? (
-                  <TouchableOpacity
-                    style={styles.eliminateButton}
-                    onPress={() => eliminate(player.id)}
-                  >
-                    <Text style={styles.eliminateButtonText}>Éliminer</Text>
-                  </TouchableOpacity>
-                ) : null}
-              </View>
+                </Pressable>
+              </FadeIn>
             );
           })}
+
+          {eliminatedPlayers.length > 0 ? (
+            <FadeIn delay={500}>
+              <Text style={styles.sectionTitle}>{t("eliminatedSection").toUpperCase()}</Text>
+              <View style={[styles.grid, { marginTop: 8 }]}>
+                {eliminatedPlayers.map((player) => {
+                  const role = getRole(player.roleId);
+                  return (
+                    <View
+                      key={player.id}
+                      style={[styles.cell, { backgroundColor: role.colors.background, borderColor: role.colors.border }]}
+                    >
+                      <Text style={[styles.cellName, styles.cellNameEliminated]} numberOfLines={1}>
+                        {player.name}
+                      </Text>
+                      <Text style={[styles.cellRole, { color: role.colors.accent }]}>{role.label}</Text>
+                    </View>
+                  );
+                })}
+              </View>
+            </FadeIn>
+          ) : null}
         </ScrollView>
 
-        {showWinner ? (
-          <View style={styles.footer}>
-            <TouchableOpacity
-              style={[styles.button, replaying && { opacity: 0.7 }]}
-              onPress={replay}
-              disabled={replaying}
-            >
-              <Text style={styles.buttonText}>
-                {replaying ? "Chargement..." : "Relancer une partie"}
-              </Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.secondaryButton} onPress={onEditSettings}>
-              <Text style={styles.secondaryButtonText}>Retour au menu principal</Text>
-            </TouchableOpacity>
-          </View>
-        ) : null}
+        <FadeIn delay={600} style={styles.footer}>
+          {!voteMode ? <Text style={styles.footerHint}>{t("debateHint")}</Text> : null}
+          {voteMode ? (
+            <PrimaryButton label={t("cancelVote")} variant="ghost" onPress={() => setVoteMode(false)} />
+          ) : (
+            <PrimaryButton label={t("startVote")} variant="danger" onPress={() => setVoteMode(true)} />
+          )}
+        </FadeIn>
 
-        <Modal
-          visible={showHelp}
-          transparent
-          animationType="fade"
-          onRequestClose={dismissHelp}
-        >
-          <View style={styles.overlay}>
-            <TouchableOpacity style={StyleSheet.absoluteFill} onPress={dismissHelp} activeOpacity={1} />
-            <View style={styles.helpSheet}>
-              <Text style={styles.helpTitle}>Comment jouer</Text>
-              <Text style={styles.helpLead}>
-                Chacun son tour, dites un mot en rapport avec le vôtre.
-                Au bout de 2 tours, débattez ensembles pour savoir qui éliminer.
-              </Text> 
+        {helpModal}
 
-              <View style={styles.helpSection}>
-                <Text
-                  style={[
-                    styles.helpSectionTitle,
-                    { color: colors.roles.citoyen.accent },
-                  ]}
-                >
-                  Citoyens
-                </Text>
-                <Text style={styles.helpSectionText}>
-                  Faites comprendre aux autres citoyens que vous êtes ensembles,
-                  sans donner trop d'indices aux autres joueurs.
-                </Text>
-              </View>
-
-              <View style={styles.helpSection}>
-                <Text
-                  style={[
-                    styles.helpSectionTitle,
-                    { color: colors.roles.imposteur.accent },
-                  ]}
-                >
-                  Imposteurs et fantômes
-                </Text>
-                <Text style={styles.helpSectionText}>
-                  Mêlez-vous à la discussion et ne vous faites pas démasquer.
-                </Text>
-              </View>
-
-              <View style={styles.helpActions}>
-                <TouchableOpacity style={styles.button} onPress={dismissHelp}>
-                  <Text style={styles.buttonText}>Ok</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-          </View>
-        </Modal>
+        <ConfirmModal
+          visible={Boolean(pendingVote)}
+          title={pendingVote ? t("eliminateConfirm", { name: pendingVote.name }) : ""}
+          confirmLabel={t("eliminate")}
+          highlightConfirm
+          confirmVariant="danger"
+          onConfirm={confirmVote}
+          onCancel={() => setPendingVoteId(null)}
+        />
 
         <ConfirmModal
           visible={showLeaveConfirm}
-          title="Voulez-vous retourner au menu principal ?"
-          confirmLabel="Ok"
+          title={t("leaveConfirm")}
+          confirmLabel={t("ok")}
           onConfirm={leave}
           onCancel={() => setShowLeaveConfirm(false)}
         />
 
-        <Modal
-          visible={Boolean(justEliminated && justEliminatedRole)}
-          transparent
-          animationType="fade"
-          onRequestClose={dismissElimination}
-        >
-          <View style={styles.overlay}>
-            <View style={styles.eliminationSheet}>
-              <Text style={styles.eliminationName}>{justEliminated?.name}</Text>
-              <Text
-                style={[
-                  styles.eliminationRole,
-                  { color: justEliminatedRole?.colors.accent },
-                ]}
-              >
-                {justEliminatedRole?.label}
-              </Text>
-
-              <View style={styles.remainingCard}>
-                <Text style={styles.remainingTitle}>Rôles restants</Text>
-                {remaining.length > 0 ? (
-                  <Text style={styles.remainingLine}>{remaining.join("  ·  ")}</Text>
-                ) : (
-                  <Text style={styles.remainingEmpty}>Plus personne en jeu</Text>
-                )}
-              </View>
-
-              <TouchableOpacity style={styles.button} onPress={dismissElimination}>
-                <Text style={styles.buttonText}>Continuer</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </Modal>
+        {eliminationModal}
       </View>
-    </Screen>
+    </GradientScreen>
   );
 }

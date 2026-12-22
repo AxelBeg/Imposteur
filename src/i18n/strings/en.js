@@ -1,0 +1,183 @@
+export default {
+  // Home
+  appName: "Infinite Impostor",
+  tagline: "Endless possible games",
+  addPlayersTitle: "Add the players sitting around the table",
+  addPlayerPlaceholder: "Add a player",
+  maxPlayersReached: "Maximum number of players reached ({max})",
+  minPlayersError: "Add at least two players to start",
+  next: "Next",
+  devTestMode: "Test mode (dev)",
+  languageA11y: "Language: English. Switch to French",
+  defaultPlayerName: "Player {n}",
+
+  // Roles
+  role_imposteur: "Impostor",
+  role_citoyen: "Civilian",
+  role_fantome: "Ghost",
+  roleCount: ({ roleId, count }) => {
+    const singular = { imposteur: "impostor", citoyen: "civilian", fantome: "ghost" }[roleId];
+    return `${count} ${count > 1 ? `${singular}s` : singular}`;
+  },
+  rolesTitle: "Roles",
+  rolesSubtitle: "Assign the roles",
+  playersAssigned: "{total} / {count} players assigned",
+  rolesHelpLead:
+    "Choose how many players get each role. The total must match the number of players.",
+  roleHelp_citoyen:
+    "Gets the secret word. Must find the other civilians without giving too many clues away.",
+  roleHelp_imposteur:
+    "Gets a different word, close to the civilians' one. Must blend into the discussion without being unmasked.",
+  roleHelp_fantome:
+    "Gets no word at all. Must guess the theme by listening, without revealing they don't know the secret word.",
+
+  // Themes
+  theme_general: "General",
+  theme_animaux: "Animals",
+  theme_films: "Movies",
+  theme_nourriture: "Food",
+  theme_metiers: "Jobs",
+  theme_sport: "Sports",
+  themeTitle: "Theme",
+  themeSubtitle: "Choose the theme of the words",
+  themeHelpLead: "Every word in the game is drawn from the chosen theme.",
+  themeHelpCitizensTitle: "Civilians",
+  themeHelpCitizens: "They all get the same word, drawn from this theme.",
+  themeHelpImpostorTitle: "Impostor",
+  themeHelpImpostor:
+    "Gets another word from the same theme. A broader theme makes the associations fuzzier.",
+  lockedA11y: "{label}, locked",
+  bestOffer: "Best deal",
+  unlockAllA11y: "Unlock all themes, {price}",
+  allThemes: "All themes",
+  noAdsForever: "No ads, forever",
+  restorePurchases: "Restore purchases",
+  unlockTitle: "Unlock {theme}",
+  unlockLead: "Buy this theme to unlock it forever, or watch an ad to try it for one game.",
+  buy: "Buy {price}",
+  watchAd: "Watch an ad",
+  fallbackPrice: "€1.99",
+  fallbackAllThemesPrice: "€4.99",
+
+  // Purchases and ads
+  purchaseFailedTitle: "Purchase failed",
+  tryLater: "Please try again later.",
+  paymentPendingTitle: "Payment pending",
+  paymentPendingText: "Your theme will be unlocked as soon as Google Play confirms the payment.",
+  adUnavailableTitle: "Ad unavailable",
+  adUnavailableText: "The ad couldn't be shown. Try again or buy the theme.",
+  restoredTitle: "Purchases restored",
+  restoredText: "Your purchased themes have been restored.",
+  restoreFailedTitle: "Restore failed",
+
+  // Game settings
+  settingsTitle: "Settings",
+  settingsSubtitle: "Adjust the game's difficulty",
+  hiddenRoles: "Hidden roles",
+  hiddenRolesInfo:
+    "When on, civilians and impostors don't know who they are: they only see their word.",
+  go: "Let's go!",
+  settingsHelpTitle: "Game settings",
+  settingsHelpLead: "Adjust the difficulty before the words are dealt.",
+  wordProximity: "Word similarity",
+  wordProximityHelp:
+    "The closer the words, the harder the impostor is to unmask. The further apart they are, the riskier the bluff.",
+  hiddenRolesHelp:
+    "When on, civilians and impostors only see their word: they don't know whether they're on the same side.",
+  similarityTitle: "Similarity",
+  similaritySubtitle: "Choose how close the words will be",
+  similarity_1: "Low",
+  similarity_2: "Close",
+  similarity_3: "Very close",
+  similarityHint_1: "Distant words",
+  similarityHint_2: "Close words",
+  similarityHint_3: "Very close words",
+  combinations: ({ count, formatted }) =>
+    `${formatted} possible combination${count > 1 ? "s" : ""}`,
+
+  // Word reveal
+  passPhone: "Pass the phone to {name}, then reveal your word",
+  revealWord: "Reveal your word",
+  noWord: "You have no word!",
+  finish: "Done",
+  nextPlayer: "Next player",
+  leaveConfirm: "Go back to the main menu?",
+  ok: "OK",
+  yes: "Yes",
+  cancel: "Cancel",
+  moreInfo: "More information",
+
+  // Game
+  citizensWon: "The civilians win!",
+  citizensLost: "The civilians lose!",
+  yourTurn: "Your turn to play!",
+  gameOver: "The game is over",
+  speaksFirst: "{name} speaks first",
+  decideElimination: "Decide who to eliminate",
+  eliminate: "Eliminate",
+  loading: "Loading...",
+  replay: "Play again",
+  backToMenu: "Back to main menu",
+  howToPlay: "How to play",
+  howToPlayLead:
+    "Take turns saying a word related to yours. After 2 rounds, debate together to decide who to eliminate.",
+  citizens: "Civilians",
+  citizensHelp:
+    "Show the other civilians you're on their side, without giving too many clues to the other players.",
+  impostorsAndGhosts: "Impostors and ghosts",
+  impostorsHelp: "Blend into the discussion and don't get unmasked.",
+  remainingRoles: "Remaining roles",
+  nobodyLeft: "Nobody left in play",
+  continue: "Continue",
+
+  // Test screen (dev)
+  testSubtitle: "Generates a civilian word and an impostor word for the chosen similarity",
+  generate: "Generate",
+  generateAgain: "Generate again",
+  levelBadge: "Level {level}/3 · {label}",
+  similarityScore: "Similarity score: {score}",
+
+  // Colour redesign (December 2026)
+  playersHeading: "Players",
+  playersCount: ({ count }) => `${count} player${count > 1 ? "s" : ""}`,
+  minPlayersHint: "{min} players minimum · one phone for the whole table",
+  removePlayerA11y: "Remove {name}",
+  addPlayerA11y: "Add player",
+  backA11y: "Back",
+  leaveGameA11y: "Leave the game",
+  similarityLead: "The closer they are, the better the impostor hides",
+  yourGame: "Your game",
+  themeChip: "Theme: {theme}",
+  revealProgress: "Player {n} of {total}",
+  revealTurnOf: "Up next",
+  revealLookAway: "Everyone else, look away!",
+  revealHold: "Hold to see your word",
+  revealHoldHint: "Let go and it disappears",
+  revealYourWord: "Your word",
+  revealRole: "Role: {role}",
+  revealRelease: "Let go to hide",
+  revealA11y: "Press and hold to show your word",
+  revealNextLocked: "Unlocks once you've seen your word",
+  revealNextUnlocked: "Then pass the phone",
+  revealLastUnlocked: "Then start the game",
+  speakOrderHint: "One word each, in the order shown",
+  firstSpeakerA11y: "{n}. {name}, speaks first",
+  debateHint: "After 2 rounds, debate then vote",
+  startVote: "Go to the vote",
+  votePick: "Tap the player to eliminate",
+  cancelVote: "Cancel the vote",
+  eliminateConfirm: "Eliminate {name}?",
+  eliminatedSection: "Eliminated",
+  impostorsWin: ({ count }) => (count > 1 ? "The impostors win!" : "The impostor wins!"),
+  citizensWin: "The civilians win!",
+  impostorsBluffed: ({ names }) => `${names} bluffed all the way`,
+  impostorsCaught: ({ count }) =>
+    count > 1 ? "The impostors were unmasked" : "The impostor was unmasked",
+  wordsCitizens: "Civilians",
+  wordsImpostors: ({ count }) => (count > 1 ? "Impostors" : "Impostor"),
+  ghostNoWord: ({ names, count }) =>
+    count > 1 ? `${names}, the ghosts, had no word` : `${names}, the ghost, had no word`,
+  rolesSection: "Roles",
+  mainMenu: "Main menu",
+  and: "and",
+};

@@ -1,5 +1,5 @@
 import { Text, TouchableOpacity, View } from "react-native";
-import { colors } from "../theme/theme";
+import { colors, fonts } from "../theme/theme";
 import { useStyles } from "../theme/layout";
 
 export default function Counter({
@@ -22,6 +22,8 @@ export default function Counter({
       paddingVertical: hp(14),
       paddingHorizontal: wp(18),
       backgroundColor: colors.surface,
+      borderColor: colors.border,
+      borderWidth: 1,
       borderRadius: fs(18),
     },
     label: {
@@ -35,15 +37,17 @@ export default function Counter({
       gap: wp(16),
     },
     button: {
-      width: fs(36),
-      height: fs(36),
-      borderRadius: fs(18),
+      width: fs(40),
+      height: fs(40),
+      borderRadius: fs(20),
       backgroundColor: colors.primary,
+      boxShadow: `0px ${hp(3)}px 0px ${colors.primaryShadow}`,
       alignItems: "center",
       justifyContent: "center",
     },
     buttonDisabled: {
       backgroundColor: colors.disabled,
+      boxShadow: "none",
     },
     buttonText: {
       color: colors.onPrimary,
@@ -52,12 +56,12 @@ export default function Counter({
       lineHeight: hp(22),
     },
     buttonTextDisabled: {
-      color: "#fff",
-      opacity: 0.7,
+      color: colors.onDisabled,
     },
     value: {
-      fontSize: fs(20),
-      fontWeight: "800",
+      fontFamily: fonts.display,
+      fontSize: fs(24),
+      paddingTop: fs(4),
       minWidth: wp(24),
       textAlign: "center",
     },

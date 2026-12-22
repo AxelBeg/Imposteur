@@ -50,3 +50,9 @@ credentials/
 scripts/.cache/
 __pycache__/
 *.pyc
+
+# Builds Play et sorties générées
+*.aab
+scripts/store-mockups/node_modules/
+scripts/store-mockups/build/
+scripts/store-mockups/out*/

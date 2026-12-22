@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { Alert } from "react-native";
 import { useStorePurchases } from "../hooks/useStorePurchases";
+import { t } from "../i18n";
 import { initializeAds, showRewardedAd } from "./ads";
 import {
   trackAdStarted,
@@ -12,8 +13,6 @@ import { loadPurchasedThemeIds, savePurchasedThemeIds } from "./purchasedThemes"
 import {
   ALL_THEMES_PRODUCT_ID,
   ALL_THEMES_UNLOCK_ID,
-  FALLBACK_ALL_THEMES_PRICE_LABEL,
-  FALLBACK_PRICE_LABEL,
   FREE_THEME_ID,
   PAID_THEME_IDS,
   isThemeFree,
@@ -43,13 +42,10 @@ export function ThemeAccessProvider({ children }) {
   const { products, purchaseSku, restore } = useStorePurchases({
     onGrantThemeIds: grantThemeIds,
     onPurchaseError: (error) => {
-      Alert.alert("Achat impossible", error.message || "Réessayez plus tard.");
+      Alert.alert(t("purchaseFailedTitle"), error.message || t("tryLater"));
     },
     onPurchasePending: () => {
-      Alert.alert(
-        "Paiement en attente",
-        "Votre thème sera débloqué dès que Google Play aura confirmé le paiement."
-      );
+      Alert.alert(t("paymentPendingTitle"), t("paymentPendingText"));
     },
   });
 
@@ -97,14 +93,14 @@ export function ThemeAccessProvider({ children }) {
     (themeId) => {
       const sku = productIdForTheme(themeId);
       const product = products.find((item) => item.id === sku);
-      return product?.displayPrice || FALLBACK_PRICE_LABEL;
+      return product?.displayPrice || t("fallbackPrice");
     },
     [products]
   );
 
   const getAllThemesPriceLabel = useCallback(() => {
     const product = products.find((item) => item.id === ALL_THEMES_PRODUCT_ID);
-    return product?.displayPrice || FALLBACK_ALL_THEMES_PRICE_LABEL;
+    return product?.displayPrice || t("fallbackAllThemesPrice");
   }, [products]);
 
   const unlockWithAd = useCallback(async (themeId, placement = "theme_unlock") => {
@@ -116,10 +112,7 @@ export function ThemeAccessProvider({ children }) {
       trackAdWatched({ themeId, placement, result });
       if (result !== "earned") {
         if (result === "failed") {
-          Alert.alert(
-            "Publicité indisponible",
-            "La publicité n'a pas pu être affichée. Réessayez ou achetez le thème."
-          );
+          Alert.alert(t("adUnavailableTitle"), t("adUnavailableText"));
         }
         return false;
       }
@@ -142,7 +135,7 @@ export function ThemeAccessProvider({ children }) {
         await purchaseSku(sku);
       } catch (error) {
         if (error?.code !== "user-cancelled") {
-          Alert.alert("Achat impossible", error?.message || "Réessayez plus tard.");
+          Alert.alert(t("purchaseFailedTitle"), error?.message || t("tryLater"));
         }
       } finally {
         setBusyPurchase(false);
@@ -158,7 +151,7 @@ export function ThemeAccessProvider({ children }) {
       await purchaseSku(ALL_THEMES_PRODUCT_ID);
     } catch (error) {
       if (error?.code !== "user-cancelled") {
-        Alert.alert("Achat impossible", error?.message || "Réessayez plus tard.");
+        Alert.alert(t("purchaseFailedTitle"), error?.message || t("tryLater"));
       }
     } finally {
       setBusyPurchase(false);
@@ -169,9 +162,9 @@ export function ThemeAccessProvider({ children }) {
     try {
       await restore();
       trackPurchasesRestored();
-      Alert.alert("Achats restaurés", "Vos thèmes achetés ont été récupérés.");
+      Alert.alert(t("restoredTitle"), t("restoredText"));
     } catch (error) {
-      Alert.alert("Restauration impossible", error?.message || "Réessayez plus tard.");
+      Alert.alert(t("restoreFailedTitle"), error?.message || t("tryLater"));
     }
   }, [restore]);
 

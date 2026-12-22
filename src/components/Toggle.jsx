@@ -4,7 +4,8 @@ import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { colors } from "../theme/theme";
 import { useStyles } from "../theme/layout";
 
-export default function Toggle({ label, info, value, onValueChange }) {
+// alwaysShowInfo : l'explication reste visible sous le libelle, sans bouton (i).
+export default function Toggle({ label, info, value, onValueChange, alwaysShowInfo = false }) {
   const [infoVisible, setInfoVisible] = useState(false);
   const { styles, fs } = useStyles(({ wp, hp, fs }) => ({
     card: {
@@ -12,6 +13,8 @@ export default function Toggle({ label, info, value, onValueChange }) {
       paddingVertical: hp(14),
       paddingHorizontal: wp(18),
       backgroundColor: colors.surface,
+      borderColor: colors.border,
+      borderWidth: 1,
       borderRadius: fs(18),
     },
     row: {
@@ -49,7 +52,7 @@ export default function Toggle({ label, info, value, onValueChange }) {
         <View style={styles.labelGroup}>
           <Text style={styles.label}>{label}</Text>
 
-          {info ? (
+          {info && !alwaysShowInfo ? (
             <TouchableOpacity
               style={styles.infoButton}
               onPress={() => setInfoVisible((visible) => !visible)}
@@ -58,7 +61,7 @@ export default function Toggle({ label, info, value, onValueChange }) {
               <Ionicons
                 name={infoVisible ? "information-circle" : "information-circle-outline"}
                 size={fs(20)}
-                color={colors.primary}
+                color={colors.primaryText}
               />
             </TouchableOpacity>
           ) : null}
@@ -68,12 +71,13 @@ export default function Toggle({ label, info, value, onValueChange }) {
           value={value}
           onValueChange={onValueChange}
           trackColor={{ false: colors.disabled, true: colors.primary }}
-          thumbColor={colors.onPrimary}
+          thumbColor="#FFFFFF"
           ios_backgroundColor={colors.disabled}
+          accessibilityLabel={label}
         />
       </View>
 
-      {info && infoVisible ? <Text style={styles.info}>{info}</Text> : null}
+      {info && (infoVisible || alwaysShowInfo) ? <Text style={styles.info}>{info}</Text> : null}
     </View>
   );
 }

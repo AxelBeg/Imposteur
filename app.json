@@ -1,17 +1,20 @@
 {
   "expo": {
-    "name": "Imposteur Infini",
+    "name": "Infinite Impostor",
     "slug": "Imposteur",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "infoPlist": {
+        "CFBundleAllowMixedLocalizations": true
+      }
     },
     "android": {
       "package": "com.imposteur.myapp",
-      "versionCode": 4,
+      "versionCode": 9,
       "permissions": [
         "com.android.vending.BILLING"
       ],
@@ -23,6 +26,10 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
+    },
+    "locales": {
+      "fr": "./languages/fr.json",
+      "en": "./languages/en.json"
     },
     "extra": {
       "eas": {

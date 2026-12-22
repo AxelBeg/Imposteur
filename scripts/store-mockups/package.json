@@ -1,0 +1,13 @@
+{
+  "name": "imposteur-store-mockups",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "all": "node build.mjs && node shoot.mjs && node compose.mjs && python finish.py"
+  },
+  "dependencies": {
+    "@fontsource-variable/roboto": "^5.2.5",
+    "esbuild": "^0.25.0",
+    "puppeteer-core": "^24.10.0"
+  }
+}

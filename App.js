@@ -2,6 +2,7 @@ import { useFonts } from "expo-font";
 import { StatusBar } from "expo-status-bar";
 import { PostHogProvider } from "posthog-react-native";
 import { initialWindowMetrics, SafeAreaProvider } from "react-native-safe-area-context";
+import { I18nProvider } from "./src/i18n";
 import GameFlow from "./src/screens/GameFlow";
 import { posthog } from "./src/services/analytics";
 import { ThemeAccessProvider } from "./src/services/ThemeAccessContext";
@@ -24,11 +25,13 @@ export default function App() {
         }}
         style={{ flex: 1 }}
       >
-        <ThemeAccessProvider>
-          <GameFlow />
-        </ThemeAccessProvider>
+        <I18nProvider>
+          <ThemeAccessProvider>
+            <GameFlow />
+          </ThemeAccessProvider>
+        </I18nProvider>
       </PostHogProvider>
-      <StatusBar style="dark" />
+      <StatusBar style="light" />
     </SafeAreaProvider>
   );
 }

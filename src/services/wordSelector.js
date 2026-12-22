@@ -1,3 +1,4 @@
+import { getLanguage, t } from "../i18n";
 import themesMeta from "../../assets/data/themes.json";
 import generalWords from "../../assets/data/themes/general/words.json";
 import generalSimilarity from "../../assets/data/themes/general/similarity_data.json";
@@ -11,33 +12,63 @@ import metiersWords from "../../assets/data/themes/metiers/words.json";
 import metiersSimilarity from "../../assets/data/themes/metiers/similarity_data.json";
 import sportWords from "../../assets/data/themes/sport/words.json";
 import sportSimilarity from "../../assets/data/themes/sport/similarity_data.json";
+import generalWordsEn from "../../assets/data/themes/general/words.en.json";
+import generalSimilarityEn from "../../assets/data/themes/general/similarity_data.en.json";
+import animauxWordsEn from "../../assets/data/themes/animaux/words.en.json";
+import animauxSimilarityEn from "../../assets/data/themes/animaux/similarity_data.en.json";
+import filmsWordsEn from "../../assets/data/themes/films/words.en.json";
+import filmsSimilarityEn from "../../assets/data/themes/films/similarity_data.en.json";
+import nourritureWordsEn from "../../assets/data/themes/nourriture/words.en.json";
+import nourritureSimilarityEn from "../../assets/data/themes/nourriture/similarity_data.en.json";
+import metiersWordsEn from "../../assets/data/themes/metiers/words.en.json";
+import metiersSimilarityEn from "../../assets/data/themes/metiers/similarity_data.en.json";
+import sportWordsEn from "../../assets/data/themes/sport/words.en.json";
+import sportSimilarityEn from "../../assets/data/themes/sport/similarity_data.en.json";
 
 export const MIN_SIMILARITY = 1;
 export const MAX_SIMILARITY = 3;
 
-// Libelles des 3 niveaux de similarite (coherents avec les scripts de
-// generation scripts/generate_similarity_data.py et
-// scripts/generate_movie_similarity_data.py).
+// Libelles des 3 niveaux envoyes aux analytics (coherents avec les scripts
+// de generation scripts/generate_similarity_data.py et
+// scripts/generate_movie_similarity_data.py). Ils restent en francais quelle
+// que soit la langue, pour ne pas couper les statistiques en deux ; les
+// libelles affiches viennent de t("similarity_<niveau>").
 export const SIMILARITY_LABELS = {
   1: "Faible",
   2: "Proche",
   3: "Très proche",
 };
 
-// Metadonnees affichables (id + label) des themes disponibles, dans l'ordre
-// defini par assets/data/themes.json.
+// Ids des themes disponibles, dans l'ordre defini par assets/data/themes.json.
 export const THEMES = themesMeta;
 export const DEFAULT_THEME_ID = THEMES[0]?.id ?? "general";
 
+// Themes avec leur nom dans la langue en cours (a appeler au rendu).
+export function getThemes() {
+  return THEMES.map((theme) => ({ ...theme, label: t(`theme_${theme.id}`) }));
+}
+
 // Chaque theme est importe statiquement (Metro ne supporte pas les chemins
-// dynamiques dans require/import), puis regroupe ici par id.
-const THEME_DATA = {
-  general: { words: generalWords, similarityData: generalSimilarity },
-  animaux: { words: animauxWords, similarityData: animauxSimilarity },
-  films: { words: filmsWords, similarityData: filmsSimilarity },
-  nourriture: { words: nourritureWords, similarityData: nourritureSimilarity },
-  metiers: { words: metiersWords, similarityData: metiersSimilarity },
-  sport: { words: sportWords, similarityData: sportSimilarity },
+// dynamiques dans require/import), puis regroupe ici par langue et par id.
+// Les listes anglaises (words.en.json, similarity_data.en.json) sont generees
+// par scripts/build_translated_words.py puis generate_similarity_data.py.
+const THEME_DATA_BY_LANGUAGE = {
+  fr: {
+    general: { words: generalWords, similarityData: generalSimilarity },
+    animaux: { words: animauxWords, similarityData: animauxSimilarity },
+    films: { words: filmsWords, similarityData: filmsSimilarity },
+    nourriture: { words: nourritureWords, similarityData: nourritureSimilarity },
+    metiers: { words: metiersWords, similarityData: metiersSimilarity },
+    sport: { words: sportWords, similarityData: sportSimilarity },
+  },
+  en: {
+    general: { words: generalWordsEn, similarityData: generalSimilarityEn },
+    animaux: { words: animauxWordsEn, similarityData: animauxSimilarityEn },
+    films: { words: filmsWordsEn, similarityData: filmsSimilarityEn },
+    nourriture: { words: nourritureWordsEn, similarityData: nourritureSimilarityEn },
+    metiers: { words: metiersWordsEn, similarityData: metiersSimilarityEn },
+    sport: { words: sportWordsEn, similarityData: sportSimilarityEn },
+  },
 };
 
 function randomItem(array) {
@@ -52,8 +83,10 @@ export function capitalizeWord(word) {
   return word.charAt(0).toUpperCase() + word.slice(1);
 }
 
+// Theme dans la langue de l'interface (voir src/i18n).
 function getTheme(themeId) {
-  return THEME_DATA[themeId] ?? THEME_DATA[DEFAULT_THEME_ID];
+  const themeData = THEME_DATA_BY_LANGUAGE[getLanguage()] ?? THEME_DATA_BY_LANGUAGE.en;
+  return themeData[themeId] ?? themeData[DEFAULT_THEME_ID];
 }
 
 function getCandidates(theme, word, level) {
@@ -63,27 +96,29 @@ function getCandidates(theme, word, level) {
 // similarity_data.json est statique par theme (genere hors-ligne, jamais
 // modifie a l'execution) : on peut donc precalculer une seule fois, au
 // chargement du module, la liste des mots eligibles comme citoyen pour
-// chaque theme et chaque niveau (ceux qui ont au moins un candidat imposteur
-// dans leur tranche de score). Chaque appel a generateWordPair devient alors
-// un simple tirage direct dans cette liste, sans boucle de retirage ni
-// filtrage repete.
-const eligibleWordsByThemeAndLevel = {};
+// chaque langue, theme et niveau (ceux qui ont au moins un candidat
+// imposteur dans leur tranche de score). Chaque appel a generateWordPair
+// devient alors un simple tirage direct dans cette liste, sans boucle de
+// retirage ni filtrage repete. Les deux tables sont indexees par l'objet du
+// theme (un par langue).
+const eligibleWordsByTheme = new Map();
 // Nombre total de couples (citoyen, imposteur) distincts que generateWordPair
 // peut produire pour un theme et un niveau donnes ; precalcule ici pour le
-// meme motif que eligibleWordsByThemeAndLevel (donnees statiques).
-const combinationCountByThemeAndLevel = {};
-for (const themeId of Object.keys(THEME_DATA)) {
-  const theme = THEME_DATA[themeId];
-  eligibleWordsByThemeAndLevel[themeId] = {};
-  combinationCountByThemeAndLevel[themeId] = {};
-  for (let level = MIN_SIMILARITY; level <= MAX_SIMILARITY; level += 1) {
-    eligibleWordsByThemeAndLevel[themeId][level] = theme.words.filter(
-      (w) => getCandidates(theme, w, level).length > 0
-    );
-    combinationCountByThemeAndLevel[themeId][level] = theme.words.reduce(
-      (total, w) => total + getCandidates(theme, w, level).length,
-      0
-    );
+// meme motif que eligibleWordsByTheme (donnees statiques).
+const combinationCountByTheme = new Map();
+for (const themeData of Object.values(THEME_DATA_BY_LANGUAGE)) {
+  for (const theme of Object.values(themeData)) {
+    const eligible = {};
+    const counts = {};
+    for (let level = MIN_SIMILARITY; level <= MAX_SIMILARITY; level += 1) {
+      eligible[level] = theme.words.filter((w) => getCandidates(theme, w, level).length > 0);
+      counts[level] = theme.words.reduce(
+        (total, w) => total + getCandidates(theme, w, level).length,
+        0
+      );
+    }
+    eligibleWordsByTheme.set(theme, eligible);
+    combinationCountByTheme.set(theme, counts);
   }
 }
 
@@ -99,12 +134,11 @@ export function rememberSessionWords(...words) {
 }
 
 function resolveThemeAndLevel(themeId, similarityLevel) {
-  const resolvedThemeId = THEME_DATA[themeId] ? themeId : DEFAULT_THEME_ID;
   const level = Math.min(
     MAX_SIMILARITY,
     Math.max(MIN_SIMILARITY, Math.round(similarityLevel))
   );
-  return { resolvedThemeId, level, theme: getTheme(resolvedThemeId) };
+  return { level, theme: getTheme(themeId) };
 }
 
 function countAvailableCombinations(theme, level, excludedWords) {
@@ -119,7 +153,8 @@ function countAvailableCombinations(theme, level, excludedWords) {
 
 /**
  * Nombre de couples (mot citoyen, mot imposteur) distincts encore disponibles
- * pour un theme et un niveau, en excluant les mots deja tires cette session.
+ * pour un theme et un niveau, dans la langue en cours, en excluant les mots
+ * deja tires cette session.
  *
  * @param {string} themeId
  * @param {number} similarityLevel
@@ -128,14 +163,13 @@ function countAvailableCombinations(theme, level, excludedWords) {
 export function getCombinationCount(themeId, similarityLevel) {
   const { theme, level } = resolveThemeAndLevel(themeId, similarityLevel);
   if (sessionUsedWords.size === 0) {
-    const resolvedThemeId = THEME_DATA[themeId] ? themeId : DEFAULT_THEME_ID;
-    return combinationCountByThemeAndLevel[resolvedThemeId][level];
+    return combinationCountByTheme.get(theme)[level];
   }
   return countAvailableCombinations(theme, level, sessionUsedWords);
 }
 
-function pickWordPair(theme, resolvedThemeId, level, excludedWords) {
-  const basePool = eligibleWordsByThemeAndLevel[resolvedThemeId][level];
+function pickWordPair(theme, level, excludedWords) {
+  const basePool = eligibleWordsByTheme.get(theme)[level];
   const citizensWithCandidates = basePool.filter(
     (word) =>
       !excludedWords.has(word) &&
@@ -161,9 +195,10 @@ function pickWordPair(theme, resolvedThemeId, level, excludedWords) {
 }
 
 /**
- * Choisit un mot au hasard pour le citoyen (dans le theme demande), puis un
- * mot pour l'imposteur dont la similarite semantique avec le mot du citoyen
- * correspond au niveau demande (1 = aleatoire, 3 = tres proche).
+ * Choisit un mot au hasard pour le citoyen (dans le theme demande, et dans
+ * la langue de l'interface), puis un mot pour l'imposteur dont la similarite
+ * semantique avec le mot du citoyen correspond au niveau demande
+ * (1 = aleatoire, 3 = tres proche).
  * Les mots deja tires depuis l'ouverture de l'app sont exclus ; si plus
  * aucune combinaison n'est disponible, l'historique de session est remis a
  * zero pour ce tirage.
@@ -173,21 +208,18 @@ function pickWordPair(theme, resolvedThemeId, level, excludedWords) {
  * @returns {{ citoyen: string, imposteur: string, similarityLevel: number, similarityScore: number | null }}
  */
 export function generateWordPair(themeId, similarityLevel) {
-  const { resolvedThemeId, level, theme } = resolveThemeAndLevel(
-    themeId,
-    similarityLevel
-  );
+  const { level, theme } = resolveThemeAndLevel(themeId, similarityLevel);
 
-  let pair = pickWordPair(theme, resolvedThemeId, level, sessionUsedWords);
+  let pair = pickWordPair(theme, level, sessionUsedWords);
 
   if (!pair) {
     sessionUsedWords.clear();
-    pair = pickWordPair(theme, resolvedThemeId, level, sessionUsedWords);
+    pair = pickWordPair(theme, level, sessionUsedWords);
   }
 
   // Filet de securite : ne devrait plus arriver hors donnees corrompues.
   if (!pair) {
-    const pool = eligibleWordsByThemeAndLevel[resolvedThemeId][level];
+    const pool = eligibleWordsByTheme.get(theme)[level];
     const citoyen = randomItem(pool.length > 0 ? pool : theme.words);
     const candidates = getCandidates(theme, citoyen, level);
     const chosen =

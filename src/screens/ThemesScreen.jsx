@@ -1,16 +1,21 @@
 import { useEffect, useState } from "react";
-import { Text, TouchableOpacity, View } from "react-native";
+import { View } from "react-native";
 import BackButton from "../components/BackButton";
+import FadeIn from "../components/FadeIn";
+import GradientScreen from "../components/GradientScreen";
 import HelpModal from "../components/HelpModal";
 import InfoButton from "../components/InfoButton";
-import Screen from "../components/Screen";
+import PrimaryButton from "../components/PrimaryButton";
+import ScreenTitle from "../components/ScreenTitle";
 import ThemeSelector from "../components/ThemeSelector";
 import { useThemeAccess } from "../services/ThemeAccessContext";
-import { THEMES } from "../services/wordSelector";
+import { getThemes } from "../services/wordSelector";
+import { useI18n } from "../i18n";
 import { colors } from "../theme/theme";
 import { useStyles } from "../theme/layout";
 
 export default function ThemesScreen({ themeId, onSelectTheme, onNext, onBack }) {
+  const { t } = useI18n();
   const [showHelp, setShowHelp] = useState(false);
   const { isUnlocked, freeThemeId } = useThemeAccess();
 
@@ -18,102 +23,59 @@ export default function ThemesScreen({ themeId, onSelectTheme, onNext, onBack })
     if (!isUnlocked(themeId)) onSelectTheme(freeThemeId);
   }, [themeId, isUnlocked, freeThemeId, onSelectTheme]);
 
-  const { styles } = useStyles(({ wp, hp, fs, shadows, page }) => ({
-    safeArea: {
-      flex: 1,
-      backgroundColor: colors.background,
-    },
+  const { styles } = useStyles(({ hp, page }) => ({
     container: {
       flex: 1,
       paddingHorizontal: page.paddingHorizontal,
       paddingTop: page.paddingTop,
       alignItems: "center",
     },
-    title: {
-      fontSize: fs(28),
-      fontWeight: "800",
-      color: colors.textPrimary,
-      textAlign: "center",
-    },
-    subtitle: {
-      fontSize: fs(14),
-      color: colors.textSecondary,
-      textAlign: "center",
-      marginTop: page.subtitleMarginTop,
-      marginBottom: page.sectionGap,
-    },
     footer: {
       width: "100%",
       alignItems: "center",
       marginTop: "auto",
+      paddingTop: hp(12),
       paddingBottom: hp(24),
-    },
-    button: {
-      width: "100%",
-      backgroundColor: colors.primary,
-      paddingVertical: hp(16),
-      borderRadius: fs(30),
-      alignItems: "center",
-      ...shadows.button,
-    },
-    buttonDisabled: {
-      backgroundColor: colors.disabled,
-      shadowOpacity: 0,
-      elevation: 0,
-    },
-    buttonText: {
-      color: colors.onPrimary,
-      fontSize: fs(16),
-      fontWeight: "700",
     },
   }));
 
   return (
-    <Screen style={styles.safeArea}>
+    <GradientScreen variant="setup">
       <View style={styles.container}>
         <BackButton onPress={onBack} />
         <InfoButton onPress={() => setShowHelp(true)} />
 
-        <Text style={styles.title}>Le thème</Text>
-        <Text style={styles.subtitle}>
-          Choisissez le thème des mots
-        </Text>
+        <ScreenTitle title={t("themeTitle").toUpperCase()} subtitle={t("themeSubtitle")} from="right" />
 
         <ThemeSelector
-          themes={THEMES}
+          themes={getThemes()}
           selectedThemeId={themeId}
           onSelect={onSelectTheme}
         />
 
-        <View style={styles.footer}>
-          <TouchableOpacity
-            style={[styles.button, !isUnlocked(themeId) && styles.buttonDisabled]}
-            onPress={onNext}
-            disabled={!isUnlocked(themeId)}
-          >
-            <Text style={styles.buttonText}>Suivant</Text>
-          </TouchableOpacity>
-        </View>
+        <FadeIn delay={420} style={styles.footer}>
+          <PrimaryButton label={t("next")} onPress={onNext} disabled={!isUnlocked(themeId)} />
+        </FadeIn>
 
         <HelpModal
           visible={showHelp}
-          title="Le thème"
-          lead="Tous les mots de la partie sont tirés dans le thème choisi."
+          title={t("themeTitle")}
+          lead={t("themeHelpLead")}
           sections={[
             {
-              title: "Citoyens",
+              title: t("themeHelpCitizensTitle"),
               color: colors.roles.citoyen.accent,
-              text: "Ils reçoivent le même mot, tiré dans ce thème.",
+              text: t("themeHelpCitizens"),
             },
             {
-              title: "Imposteur",
+              title: t("themeHelpImpostorTitle"),
               color: colors.roles.imposteur.accent,
-              text: "Il reçoit un autre mot du même thème. Un thème plus large rend les associations plus floues.",
+              text: t("themeHelpImpostor"),
             },
           ]}
           onClose={() => setShowHelp(false)}
         />
       </View>
-    </Screen>
+    </GradientScreen>
   );
 }

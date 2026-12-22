@@ -1,9 +1,11 @@
 import { Text, View } from "react-native";
 import { colors } from "../theme/theme";
 import { useStyles } from "../theme/layout";
-import { capitalizeWord, SIMILARITY_LABELS } from "../services/wordSelector";
+import { capitalizeWord } from "../services/wordSelector";
+import { useI18n } from "../i18n";
 
 export default function ResultCard({ result }) {
+  const { t } = useI18n();
   const { styles } = useStyles(({ wp, hp, fs, shadows }) => ({
     container: {
       width: "100%",
@@ -60,20 +62,23 @@ export default function ResultCard({ result }) {
     <View style={styles.container}>
       <View style={styles.levelBadge}>
         <Text style={styles.levelBadgeText}>
-          Niveau {result.similarityLevel}/3 · {SIMILARITY_LABELS[result.similarityLevel]}
+          {t("levelBadge", {
+            level: result.similarityLevel,
+            label: t(`similarity_${result.similarityLevel}`),
+          })}
           {result.similarityScore != null
-            ? `\nScore de similarité : ${result.similarityScore.toFixed(2)}`
+            ? `\n${t("similarityScore", { score: result.similarityScore.toFixed(2) })}`
             : ""}
         </Text>
       </View>
 
       <View style={[styles.wordCard, styles.citoyenCard]}>
-        <Text style={styles.role}>Citoyen</Text>
+        <Text style={styles.role}>{t("role_citoyen")}</Text>
         <Text style={styles.word}>{capitalizeWord(result.citoyen)}</Text>
       </View>
 
       <View style={[styles.wordCard, styles.imposteurCard]}>
-        <Text style={styles.role}>Imposteur</Text>
+        <Text style={styles.role}>{t("role_imposteur")}</Text>
         <Text style={styles.word}>{capitalizeWord(result.imposteur)}</Text>
       </View>
     </View>

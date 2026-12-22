@@ -15,20 +15,17 @@ function createLayout(width, height) {
   // pour rester lisible sur un ecran large et bas, ou etroit et haut.
   const fs = (value) => Math.min(wp(value), hp(value));
 
+  // Ombre « en relief » des boutons de jeu : un bord plein sous le bouton,
+  // plus une ombre portee douce.
+  const raised = (edgeColor, depth = 5) => ({
+    boxShadow: `0px ${hp(depth)}px 0px ${edgeColor}, 0px ${hp(12)}px ${hp(22)}px rgba(0,0,0,0.28)`,
+  });
+
   const shadows = {
-    button: {
-      shadowColor: colors.primary,
-      shadowOffset: { width: 0, height: hp(6) },
-      shadowOpacity: 0.25,
-      shadowRadius: hp(10),
-      elevation: 4,
-    },
+    raised,
+    button: raised(colors.primaryShadow),
     card: {
-      shadowColor: "#3A2E82",
-      shadowOffset: { width: 0, height: hp(4) },
-      shadowOpacity: 0.08,
-      shadowRadius: hp(12),
-      elevation: 2,
+      boxShadow: `0px ${hp(10)}px ${hp(26)}px rgba(0,0,0,0.30)`,
     },
   };
 

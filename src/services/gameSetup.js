@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { generateWordPair, rememberSessionWords } from "./wordSelector";
 import { ROLES } from "./roles";
 
@@ -47,7 +48,7 @@ export function nextSpeakOrderAfterElimination(speakOrder, eliminatedId) {
  * Cree une nouvelle partie : tire un mot citoyen/imposteur selon le theme et
  * la similarite demandes, puis distribue aleatoirement un role a chaque
  * joueur. `playerNames` est la liste des noms saisis au menu (dans l'ordre) ;
- * un nom vide retombe sur "Joueur N".
+ * un nom vide retombe sur "Joueur N" (traduit).
  */
 export function createGame({ playerNames, roleCounts, themeId, similarity }) {
   const shuffledRoles = shuffle(buildRoleDeck(roleCounts));
@@ -61,7 +62,7 @@ export function createGame({ playerNames, roleCounts, themeId, similarity }) {
     if (roleId === "imposteur") word = wordPair.imposteur;
     else if (roleId === "citoyen") word = wordPair.citoyen;
 
-    const name = rawName.trim() || `Joueur ${index + 1}`;
+    const name = rawName.trim() || t("defaultPlayerName", { n: index + 1 });
 
     return {
       id: index,

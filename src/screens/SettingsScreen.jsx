@@ -1,16 +1,24 @@
 import { useState } from "react";
-import { Text, TouchableOpacity, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import BackButton from "../components/BackButton";
+import FadeIn from "../components/FadeIn";
+import GradientScreen from "../components/GradientScreen";
 import HelpModal from "../components/HelpModal";
 import InfoButton from "../components/InfoButton";
-import Screen from "../components/Screen";
+import PrimaryButton from "../components/PrimaryButton";
+import ScreenTitle from "../components/ScreenTitle";
 import SimilaritySlider from "../components/SimilaritySlider";
 import Toggle from "../components/Toggle";
+import { useI18n } from "../i18n";
+import { formatRoleCount, ROLES } from "../services/roles";
+import { getThemes } from "../services/wordSelector";
 import { colors } from "../theme/theme";
 import { useStyles } from "../theme/layout";
 
 export default function SettingsScreen({
   themeId,
+  playerCount,
+  roleCounts,
   similarity,
   onChangeSimilarity,
   showRoles,
@@ -18,101 +26,122 @@ export default function SettingsScreen({
   onStart,
   onBack,
 }) {
+  const { t } = useI18n();
   const [showHelp, setShowHelp] = useState(false);
-  const { styles } = useStyles(({ wp, hp, fs, shadows, page }) => ({
-    safeArea: {
-      flex: 1,
-      backgroundColor: colors.background,
-    },
+  const themeLabel = getThemes().find((theme) => theme.id === themeId)?.label;
+  const { styles } = useStyles(({ wp, hp, fs, page }) => ({
     container: {
       flex: 1,
       paddingHorizontal: page.paddingHorizontal,
       paddingTop: page.paddingTop,
-      alignItems: "center",
     },
-    title: {
-      fontSize: fs(28),
+    scroll: {
+      flex: 1,
+    },
+    recap: {
+      borderWidth: wp(2),
+      borderStyle: "dashed",
+      borderColor: "rgba(255,255,255,0.22)",
+      borderRadius: fs(22),
+      paddingVertical: hp(14),
+      paddingHorizontal: wp(18),
+      gap: hp(10),
+      marginTop: hp(14),
+    },
+    recapTitle: {
+      fontSize: fs(13),
       fontWeight: "800",
-      color: colors.textPrimary,
-      textAlign: "center",
+      letterSpacing: wp(1),
+      color: colors.textMuted,
     },
-    subtitle: {
+    chips: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: wp(8),
+    },
+    chip: {
+      paddingVertical: hp(7),
+      paddingHorizontal: wp(12),
+      borderRadius: fs(12),
+    },
+    chipText: {
       fontSize: fs(14),
-      color: colors.textSecondary,
-      textAlign: "center",
-      marginTop: page.subtitleMarginTop,
-      marginBottom: page.sectionGap,
+      fontWeight: "700",
     },
     footer: {
-      width: "100%",
-      alignItems: "center",
-      marginTop: "auto",
+      paddingTop: hp(12),
       paddingBottom: hp(24),
-    },
-    button: {
-      width: "100%",
-      backgroundColor: colors.primary,
-      paddingVertical: hp(16),
-      borderRadius: fs(30),
-      alignItems: "center",
-      ...shadows.button,
-    },
-    buttonText: {
-      color: colors.onPrimary,
-      fontSize: fs(16),
-      fontWeight: "700",
     },
   }));
 
+  const chips = [
+    {
+      key: "players",
+      label: t("playersCount", { count: playerCount }),
+      background: colors.roles.citoyen.background,
+      color: colors.textPrimary,
+    },
+    ...ROLES.filter((role) => role.id !== "citoyen" && (roleCounts[role.id] || 0) > 0).map((role) => ({
+      key: role.id,
+      label: formatRoleCount(role.id, roleCounts[role.id]),
+      background: role.colors.background,
+      color: role.colors.accent,
+    })),
+    ...(themeLabel
+      ? [{ key: "theme", label: t("themeChip", { theme: themeLabel }), background: colors.surface, color: colors.textPrimary }]
+      : []),
+  ];
+
   return (
-    <Screen style={styles.safeArea}>
+    <GradientScreen variant="setup">
       <View style={styles.container}>
         <BackButton onPress={onBack} />
         <InfoButton onPress={() => setShowHelp(true)} />
 
-        <Text style={styles.title}>Réglages</Text>
-        <Text style={styles.subtitle}>
-          Ajustez la difficulté de la partie
-        </Text>
+        <ScreenTitle title={t("settingsTitle").toUpperCase()} subtitle={t("settingsSubtitle")} from="right" />
 
-        <SimilaritySlider
-          value={similarity}
-          onChange={onChangeSimilarity}
-          themeId={themeId}
-        />
+        <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false}>
+          <FadeIn from="right" delay={80}>
+            <SimilaritySlider value={similarity} onChange={onChangeSimilarity} themeId={themeId} />
+          </FadeIn>
 
-        <Toggle
-          label="Rôles cachés"
-          info="Si actif, les citoyens et les imposteurs ne savent pas qui ils sont : ils voient seulement leur mot."
-          value={!showRoles}
-          onValueChange={(hideRoles) => onChangeShowRoles(!hideRoles)}
-        />
+          <FadeIn from="right" delay={160}>
+            <Toggle
+              label={t("hiddenRoles")}
+              info={t("hiddenRolesInfo")}
+              alwaysShowInfo
+              value={!showRoles}
+              onValueChange={(hideRoles) => onChangeShowRoles(!hideRoles)}
+            />
+          </FadeIn>
 
-        <View style={styles.footer}>
-          <TouchableOpacity style={styles.button} onPress={onStart}>
-            <Text style={styles.buttonText}>Go !</Text>
-          </TouchableOpacity>
-        </View>
+          <FadeIn from="right" delay={240} style={styles.recap}>
+            <Text style={styles.recapTitle}>{t("yourGame").toUpperCase()}</Text>
+            <View style={styles.chips}>
+              {chips.map((chip) => (
+                <View key={chip.key} style={[styles.chip, { backgroundColor: chip.background }]}>
+                  <Text style={[styles.chipText, { color: chip.color }]}>{chip.label}</Text>
+                </View>
+              ))}
+            </View>
+          </FadeIn>
+        </ScrollView>
+
+        <FadeIn delay={320} style={styles.footer}>
+          <PrimaryButton label={t("go")} onPress={onStart} />
+        </FadeIn>
 
         <HelpModal
           visible={showHelp}
-          title="Réglages de la partie"
-          lead="Ajustez la difficulté avant de lancer la distribution des mots."
+          title={t("settingsHelpTitle")}
+          lead={t("settingsHelpLead")}
           sections={[
-            {
-              title: "Proximité des mots",
-              color: colors.primary,
-              text: "Plus les mots sont proches, plus l'imposteur est difficile à démasquer. Plus ils sont éloignés, plus le bluff devient risqué.",
-            },
-            {
-              title: "Rôles cachés",
-              color: colors.primary,
-              text: "Si actif, les citoyens et les imposteurs voient seulement leur mot : ils ne savent pas s'ils sont du même camp.",
-            },
+            { title: t("wordProximity"), text: t("wordProximityHelp") },
+            { title: t("hiddenRoles"), text: t("hiddenRolesHelp") },
           ]}
           onClose={() => setShowHelp(false)}
         />
       </View>
-    </Screen>
+    </GradientScreen>
   );
 }

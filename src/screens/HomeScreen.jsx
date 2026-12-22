@@ -9,15 +9,17 @@ import ThemeSelector from "../components/ThemeSelector";
 import {
   DEFAULT_THEME_ID,
   generateWordPair,
+  getThemes,
   MAX_SIMILARITY,
-  THEMES,
 } from "../services/wordSelector";
+import { useI18n } from "../i18n";
 import { colors } from "../theme/theme";
 import { useStyles } from "../theme/layout";
 
 // Ecran de test du generateur de mots, garde le temps de continuer a
 // verifier les listes ; a retirer avant la sortie finale de l'application.
 export default function HomeScreen({ onBack }) {
+  const { t } = useI18n();
   const [themeId, setThemeId] = useState(DEFAULT_THEME_ID);
   const [similarity, setSimilarity] = useState(MAX_SIMILARITY);
   const [result, setResult] = useState(null);
@@ -121,14 +123,11 @@ export default function HomeScreen({ onBack }) {
       <View style={styles.container}>
         {onBack ? <BackButton onPress={onBack} /> : null}
 
-        <Text style={styles.title}>Imposteur Infini</Text>
-        <Text style={styles.subtitle}>
-          Génère un mot citoyen et un mot imposteur selon la similarité
-          souhaitée
-        </Text>
+        <Text style={styles.title}>{t("appName")}</Text>
+        <Text style={styles.subtitle}>{t("testSubtitle")}</Text>
 
         <ThemeSelector
-          themes={THEMES}
+          themes={getThemes()}
           selectedThemeId={themeId}
           onSelect={handleSelectTheme}
         />
@@ -136,7 +135,7 @@ export default function HomeScreen({ onBack }) {
         <SimilaritySlider value={similarity} onChange={setSimilarity} themeId={themeId} />
 
         <TouchableOpacity style={[styles.button, styles.generateButton]} onPress={handleGenerate}>
-          <Text style={styles.buttonText}>Générer</Text>
+          <Text style={styles.buttonText}>{t("generate")}</Text>
         </TouchableOpacity>
       </View>
 
@@ -166,7 +165,7 @@ export default function HomeScreen({ onBack }) {
               <ResultCard result={result} />
             </ScrollView>
             <TouchableOpacity style={[styles.button, styles.modalButton]} onPress={handleGenerate}>
-              <Text style={styles.buttonText}>Générer encore</Text>
+              <Text style={styles.buttonText}>{t("generateAgain")}</Text>
             </TouchableOpacity>
           </View>
         </View>

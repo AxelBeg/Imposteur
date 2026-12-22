@@ -1,0 +1,8 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "Imposteur Infini"
+  },
+  "android": {
+    "app_name": "Imposteur Infini"
+  }
+}

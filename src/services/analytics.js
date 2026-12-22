@@ -1,5 +1,6 @@
 import { Platform } from "react-native";
 import PostHog from "posthog-react-native";
+import { onLanguageChange } from "../i18n";
 import { SIMILARITY_LABELS } from "./wordSelector";
 import { ALL_THEMES_PRODUCT_ID, isThemeFree, themeIdForProduct } from "./themeProducts";
 
@@ -21,6 +22,11 @@ export const posthog = new PostHog(POSTHOG_API_KEY, {
 posthog.register({
   platform: Platform.OS,
   environment: __DEV__ ? "development" : "production",
+});
+
+// Langue de l'interface (et donc des mots) sur chaque evenement.
+onLanguageChange((language) => {
+  posthog.register({ language });
 });
 
 const SCREEN_NAMES = {

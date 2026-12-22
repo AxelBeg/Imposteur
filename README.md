@@ -110,6 +110,37 @@ Le script :
 Si tu modifies `words.json` d'un thème (ajout/suppression de mots), il faut
 relancer le script pour ce thème pour que ses données restent cohérentes.
 
+## Version anglaise
+
+L'interface et les mots suivent la langue du téléphone : français si c'est
+la langue du téléphone, anglais sinon. Le bouton de langue de l'accueil
+permet de changer ce choix, qui est ensuite enregistré. Les textes sont dans
+`src/i18n/strings/` et le nom de l'app sous l'icône dans `languages/`.
+
+Les mots anglais ne sont pas traduits à la volée. Chaque thème a ses propres
+fichiers `words.en.json` et `similarity_data.en.json`, générés ainsi :
+
+1. `scripts/translations/en/<theme>.json` associe chaque mot français à sa
+   traduction. `null` retire un mot trop français (pétanque, cassoulet…) ou
+   qui ferait doublon une fois traduit (chouette / hibou → owl). `extra`
+   ajoute des mots anglais pour garder au moins autant de mots qu'en français.
+2. `python build_translated_words.py --lang en` écrit les `words.en.json` et
+   affiche l'écart de taille avec le français. Le script échoue si un mot
+   français n'a pas de traduction.
+3. `python generate_similarity_data.py --lang en --theme <theme>` calcule
+   les niveaux avec les vecteurs FastText anglais
+   (`../lexik/backend/models/cc.en.300.vec.gz`, version texte, sans le
+   paquet `fasttext`). Les seuils anglais (`THEME_LEVEL_SCORE_RANGES_BY_LANG`)
+   donnent à chaque niveau la même part des paires qu'en français. Deux
+   entrées qui partagent un mot (dog / hot dog) ne sont jamais proposées
+   ensemble.
+4. Films : `python generate_movie_similarity_data.py --lang en` reprend les
+   métadonnées TMDb des films gardés, sous leur titre anglais. Pour ajouter
+   des films choisis à la main (dans les deux langues), complète
+   `CANDIDATE_TITLES` dans `scripts/fetch_extra_movies_tmdb.py`, lance-le,
+   puis relance `build_translated_words.py` et les deux générations de films.
+   `TMDB_API_KEY` dans `.env` accepte la clé v3 comme le jeton de lecture v4.
+
 ## Ajouter un nouveau thème
 
 1. Crée `scripts/raw_words_<theme>.json` avec la liste brute des mots (sans

@@ -1,5 +1,6 @@
 import { ActivityIndicator, Modal, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
+import { useI18n } from "../i18n";
 import { colors } from "../theme/theme";
 import { useStyles } from "../theme/layout";
 
@@ -16,18 +17,21 @@ export default function ThemeUnlockModal({
   onPurchaseAll,
   onCancel,
 }) {
+  const { t } = useI18n();
   const busy = busyAd || busyPurchase;
   const { styles, fs } = useStyles(({ wp, hp, fs, shadows, page }) => ({
     overlay: {
       flex: 1,
-      backgroundColor: "rgba(36, 31, 61, 0.5)",
+      backgroundColor: "rgba(8, 6, 28, 0.7)",
       justifyContent: "center",
       alignItems: "center",
       paddingHorizontal: page.paddingHorizontal,
     },
     sheet: {
       width: "100%",
-      backgroundColor: colors.background,
+      backgroundColor: colors.sheet,
+      borderColor: colors.border,
+      borderWidth: 1,
       borderRadius: fs(24),
       paddingVertical: hp(24),
       paddingHorizontal: wp(20),
@@ -65,25 +69,24 @@ export default function ThemeUnlockModal({
     },
     buttonDisabled: {
       backgroundColor: colors.disabled,
-      shadowOpacity: 0,
-      elevation: 0,
+      boxShadow: "none",
     },
     buttonText: {
       color: colors.onPrimary,
       fontSize: fs(16),
-      fontWeight: "700",
+      fontWeight: "800",
       textAlign: "center",
     },
     secondaryButton: {
       width: "100%",
       paddingVertical: hp(16),
       borderRadius: fs(30),
-      borderColor: colors.primary,
+      borderColor: "rgba(255,255,255,0.45)",
       borderWidth: wp(1.5),
       alignItems: "center",
     },
     secondaryButtonText: {
-      color: colors.primary,
+      color: colors.textPrimary,
       fontSize: fs(15),
       fontWeight: "700",
       textAlign: "center",
@@ -117,7 +120,7 @@ export default function ThemeUnlockModal({
       paddingVertical: hp(16),
       paddingHorizontal: wp(16),
       paddingTop: hp(20),
-      backgroundColor: colors.textPrimary,
+      backgroundColor: colors.card,
       borderRadius: fs(20),
     },
     packCopy: {
@@ -166,11 +169,8 @@ export default function ThemeUnlockModal({
           activeOpacity={1}
         />
         <View style={styles.sheet}>
-          <Text style={styles.title}>Débloquer {themeLabel}</Text>
-          <Text style={styles.lead}>
-            Achetez ce thème pour le débloquer définitivement, ou regardez une pub pour tester une
-            partie.
-          </Text>
+          <Text style={styles.title}>{t("unlockTitle", { theme: themeLabel })}</Text>
+          <Text style={styles.lead}>{t("unlockLead")}</Text>
           <View style={styles.actions}>
             <TouchableOpacity
               style={[styles.button, busy && styles.buttonDisabled]}
@@ -180,13 +180,13 @@ export default function ThemeUnlockModal({
               {busyPurchase ? (
                 <ActivityIndicator color={colors.onPrimary} />
               ) : (
-                <Text style={styles.buttonText}>Acheter {priceLabel}</Text>
+                <Text style={styles.buttonText}>{t("buy", { price: priceLabel })}</Text>
               )}
             </TouchableOpacity>
             {showAllThemesOffer ? (
               <View style={styles.packWrap}>
                 <View style={styles.packBadge}>
-                  <Text style={styles.packBadgeText}>Meilleure offre</Text>
+                  <Text style={styles.packBadgeText}>{t("bestOffer")}</Text>
                 </View>
                 <TouchableOpacity
                   style={[styles.packButton, busy && { opacity: 0.7 }]}
@@ -199,8 +199,8 @@ export default function ThemeUnlockModal({
                     <>
                       <Ionicons name="gift" size={fs(22)} color={colors.onPrimary} />
                       <View style={styles.packCopy}>
-                        <Text style={styles.packTitle}>Tous les thèmes</Text>
-                        <Text style={styles.packHint}>Sans pubs, définitif</Text>
+                        <Text style={styles.packTitle}>{t("allThemes")}</Text>
+                        <Text style={styles.packHint}>{t("noAdsForever")}</Text>
                       </View>
                       <View style={styles.packPricePill}>
                         <Text style={styles.packPrice}>{allThemesPriceLabel}</Text>
@@ -216,13 +216,13 @@ export default function ThemeUnlockModal({
               disabled={busy}
             >
               {busyAd ? (
-                <ActivityIndicator color={colors.primary} />
+                <ActivityIndicator color={colors.textPrimary} />
               ) : (
-                <Text style={styles.secondaryButtonText}>Regarder une pub</Text>
+                <Text style={styles.secondaryButtonText}>{t("watchAd")}</Text>
               )}
             </TouchableOpacity>
             <TouchableOpacity style={styles.cancelButton} onPress={onCancel} disabled={busy}>
-              <Text style={styles.cancelButtonText}>Annuler</Text>
+              <Text style={styles.cancelButtonText}>{t("cancel")}</Text>
             </TouchableOpacity>
           </View>
         </View>

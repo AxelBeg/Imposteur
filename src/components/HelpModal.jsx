@@ -1,30 +1,37 @@
-import { Modal, StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { colors } from "../theme/theme";
+import { Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { useI18n } from "../i18n";
+import { colors, fonts } from "../theme/theme";
 import { useStyles } from "../theme/layout";
+import PrimaryButton from "./PrimaryButton";
 
 export default function HelpModal({ visible, title, lead, sections, onClose }) {
+  const { t } = useI18n();
   const { styles } = useStyles(({ wp, hp, fs, shadows, page }) => ({
     overlay: {
       flex: 1,
-      backgroundColor: "rgba(36, 31, 61, 0.5)",
+      backgroundColor: "rgba(8, 6, 28, 0.7)",
       justifyContent: "center",
       alignItems: "center",
       paddingHorizontal: page.paddingHorizontal,
     },
     sheet: {
       width: "100%",
-      backgroundColor: colors.background,
+      maxHeight: "88%",
+      backgroundColor: colors.sheet,
+      borderColor: colors.border,
+      borderWidth: 1,
       borderRadius: fs(24),
       paddingVertical: hp(24),
       paddingHorizontal: wp(20),
       ...shadows.card,
     },
     title: {
-      fontSize: fs(22),
-      fontWeight: "800",
+      fontFamily: fonts.display,
+      fontSize: fs(26),
+      paddingTop: fs(4),
       color: colors.textPrimary,
       textAlign: "center",
-      marginBottom: hp(16),
+      marginBottom: hp(12),
     },
     lead: {
       fontSize: fs(15),
@@ -37,6 +44,8 @@ export default function HelpModal({ visible, title, lead, sections, onClose }) {
     section: {
       width: "100%",
       backgroundColor: colors.surface,
+      borderColor: colors.border,
+      borderWidth: 1,
       borderRadius: fs(16),
       paddingVertical: hp(14),
       paddingHorizontal: wp(16),
@@ -56,20 +65,7 @@ export default function HelpModal({ visible, title, lead, sections, onClose }) {
       lineHeight: hp(20),
     },
     actions: {
-      marginTop: hp(8),
-    },
-    button: {
-      width: "100%",
-      backgroundColor: colors.primary,
-      paddingVertical: hp(16),
-      borderRadius: fs(30),
-      alignItems: "center",
-      ...shadows.button,
-    },
-    buttonText: {
-      color: colors.onPrimary,
-      fontSize: fs(16),
-      fontWeight: "700",
+      marginTop: hp(10),
     },
   }));
 
@@ -78,22 +74,22 @@ export default function HelpModal({ visible, title, lead, sections, onClose }) {
       <View style={styles.overlay}>
         <TouchableOpacity style={StyleSheet.absoluteFill} onPress={onClose} activeOpacity={1} />
         <View style={styles.sheet}>
-          <Text style={styles.title}>{title}</Text>
-          {lead ? <Text style={styles.lead}>{lead}</Text> : null}
+          <ScrollView showsVerticalScrollIndicator={false} bounces={false}>
+            <Text style={styles.title}>{title}</Text>
+            {lead ? <Text style={styles.lead}>{lead}</Text> : null}
 
-          {sections.map((section) => (
-            <View key={section.title} style={styles.section}>
-              <Text style={[styles.sectionTitle, { color: section.color }]}>
-                {section.title}
-              </Text>
-              <Text style={styles.sectionText}>{section.text}</Text>
-            </View>
-          ))}
+            {sections.map((section) => (
+              <View key={section.title} style={styles.section}>
+                <Text style={[styles.sectionTitle, { color: section.color ?? colors.primaryText }]}>
+                  {section.title}
+                </Text>
+                <Text style={styles.sectionText}>{section.text}</Text>
+              </View>
+            ))}
+          </ScrollView>
 
           <View style={styles.actions}>
-            <TouchableOpacity style={styles.button} onPress={onClose}>
-              <Text style={styles.buttonText}>Ok</Text>
-            </TouchableOpacity>
+            <PrimaryButton label={t("ok")} onPress={onClose} />
           </View>
         </View>
       </View>
