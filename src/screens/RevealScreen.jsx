@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { Animated, Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
+import { RoleBanner, RoleLettering } from "../components/Artwork";
 import BackButton from "../components/BackButton";
 import ConfirmModal from "../components/ConfirmModal";
 import FadeIn from "../components/FadeIn";
@@ -33,6 +34,9 @@ export default function RevealScreen({
   const flip = useRef(new Animated.Value(revealed ? 1 : 0)).current;
   const player = game.players[playerIndex];
   const role = getRole(player.roleId);
+  // Roles caches : rien sur la carte ne doit trahir le camp. Le fantome, lui,
+  // sait deja qu'il n'a pas de mot.
+  const showArt = showRoles || !role.hasWord;
   const total = game.players.length;
   const isLastPlayer = playerIndex === total - 1;
 
@@ -92,7 +96,9 @@ export default function RevealScreen({
       width: "100%",
       flex: 1,
       maxHeight: hp(390),
-      marginTop: hp(20),
+      // Place pour le personnage, qui depasse de la carte. La meme pour tous :
+      // la carte cachee ne doit rien reveler.
+      marginTop: hp(72),
     },
     cardPress: {
       flex: 1,
@@ -113,6 +119,7 @@ export default function RevealScreen({
       ...shadows.raised(colors.primaryShadow, 8),
     },
     back: {
+      overflow: "visible",
       backgroundColor: colors.card,
       boxShadow: `0px 0px 0px ${fs(4)}px ${colors.primary}, 0px 0px ${fs(60)}px rgba(255,197,61,0.35)`,
     },
@@ -170,14 +177,28 @@ export default function RevealScreen({
       color: colors.ink,
       textAlign: "center",
     },
-    roleChip: {
-      paddingVertical: hp(8),
-      paddingHorizontal: wp(16),
-      borderRadius: fs(16),
+    // Avec le personnage, le mot a moins de place : taille selon sa longueur.
+    wordMedium: {
+      fontSize: fs(38),
+      lineHeight: fs(43),
     },
-    roleChipText: {
-      fontSize: fs(15),
-      fontWeight: "800",
+    wordLong: {
+      fontSize: fs(29),
+      lineHeight: fs(33),
+    },
+    banner: {
+      marginHorizontal: -wp(24),
+    },
+    backBody: {
+      flex: 1,
+      width: "100%",
+      alignItems: "center",
+      justifyContent: "space-evenly",
+      paddingBottom: hp(6),
+    },
+    backCopy: {
+      alignItems: "center",
+      gap: hp(6),
     },
     footer: {
       width: "100%",
@@ -288,23 +309,38 @@ export default function RevealScreen({
             </Animated.View>
 
             <Animated.View style={[styles.face, styles.back, backStyle]} pointerEvents="none">
-              {role.hasWord ? (
-                <>
-                  <Text style={styles.wordLabel}>{t("revealYourWord").toUpperCase()}</Text>
-                  <Text style={styles.word} numberOfLines={3} adjustsFontSizeToFit>
-                    {capitalizeWord(player.word).toUpperCase()}
-                  </Text>
-                </>
-              ) : (
-                <Text style={styles.noWord}>{t("noWord")}</Text>
-              )}
-              {showRoles ? (
-                <View style={[styles.roleChip, { backgroundColor: role.colors.soft }]}>
-                  <Text style={[styles.roleChipText, { color: role.colors.solid }]}>
-                    {t("revealRole", { role: role.label })}
-                  </Text>
-                </View>
+              {showArt ? (
+                <RoleBanner
+                  roleId={role.id}
+                  height={hp(132)}
+                  imageSize={fs(218)}
+                  radius={fs(32)}
+                  style={styles.banner}
+                />
               ) : null}
+              <View style={styles.backBody}>
+                <View style={styles.backCopy}>
+                  {role.hasWord ? (
+                    <>
+                      <Text style={styles.wordLabel}>{t("revealYourWord").toUpperCase()}</Text>
+                      <Text
+                        style={[
+                          styles.word,
+                          showArt && player.word.length > 12 && styles.wordMedium,
+                          showArt && player.word.length > 24 && styles.wordLong,
+                        ]}
+                        numberOfLines={3}
+                        adjustsFontSizeToFit
+                      >
+                        {capitalizeWord(player.word).toUpperCase()}
+                      </Text>
+                    </>
+                  ) : (
+                    <Text style={styles.noWord}>{t("noWord")}</Text>
+                  )}
+                </View>
+                {showArt ? <RoleLettering roleId={role.id} height={fs(66)} /> : null}
+              </View>
             </Animated.View>
           </Pressable>
         </FadeIn>

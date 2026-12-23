@@ -4,19 +4,11 @@ import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { useI18n } from "../i18n";
 import { trackPaywallDismissed, trackPaywallShown } from "../services/analytics";
 import { useThemeAccess } from "../services/ThemeAccessContext";
-import { colors } from "../theme/theme";
+import { colors, fonts } from "../theme/theme";
 import { useStyles } from "../theme/layout";
+import { ThemeImage } from "./Artwork";
 import FadeIn from "./FadeIn";
 import ThemeUnlockModal from "./ThemeUnlockModal";
-
-const THEME_ICONS = {
-  general: "dice",
-  animaux: "paw",
-  films: "film",
-  nourriture: "restaurant",
-  metiers: "briefcase",
-  sport: "football",
-};
 
 export default function ThemeSelector({ themes, selectedThemeId, onSelect }) {
   const { t } = useI18n();
@@ -57,7 +49,8 @@ export default function ThemeSelector({ themes, selectedThemeId, onSelect }) {
     card: {
       width: "100%",
       alignItems: "center",
-      paddingVertical: hp(18),
+      gap: hp(4),
+      paddingVertical: hp(10),
       paddingHorizontal: wp(10),
       backgroundColor: colors.surface,
       borderRadius: fs(18),
@@ -68,21 +61,11 @@ export default function ThemeSelector({ themes, selectedThemeId, onSelect }) {
       backgroundColor: colors.primarySoft,
       borderColor: colors.primary,
     },
-    iconWrap: {
-      width: fs(48),
-      height: fs(48),
-      borderRadius: fs(24),
-      backgroundColor: colors.surfaceStrong,
-      alignItems: "center",
-      justifyContent: "center",
-      marginBottom: hp(10),
-    },
-    iconWrapSelected: {
-      backgroundColor: colors.primary,
-    },
     label: {
-      fontSize: fs(14),
-      fontWeight: "700",
+      fontFamily: fonts.display,
+      fontSize: fs(18),
+      lineHeight: fs(22),
+      paddingTop: fs(4),
       color: colors.textPrimary,
       textAlign: "center",
     },
@@ -191,7 +174,6 @@ export default function ThemeSelector({ themes, selectedThemeId, onSelect }) {
           {themes.map((theme, index) => {
           const isSelected = theme.id === selectedThemeId;
           const locked = !isUnlocked(theme.id);
-          const icon = THEME_ICONS[theme.id] ?? "pricetag";
 
           return (
             <FadeIn key={theme.id} from="up" delay={80 + index * 50} style={styles.cardSlot}>
@@ -202,15 +184,13 @@ export default function ThemeSelector({ themes, selectedThemeId, onSelect }) {
               accessibilityState={{ selected: isSelected, disabled: false }}
               accessibilityLabel={locked ? t("lockedA11y", { label: theme.label }) : theme.label}
             >
-              <View style={[styles.iconWrap, isSelected && !locked && styles.iconWrapSelected]}>
-                <Ionicons
-                  name={isSelected && !locked ? icon : `${icon}-outline`}
-                  size={fs(22)}
-                  color={isSelected && !locked ? colors.onPrimary : colors.primary}
-                />
-              </View>
-              <Text style={[styles.label, isSelected && !locked && styles.labelSelected]}>
-                {theme.label}
+              <ThemeImage themeId={theme.id} size={fs(88)} />
+              <Text
+                style={[styles.label, isSelected && !locked && styles.labelSelected]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+              >
+                {theme.label.toUpperCase()}
               </Text>
               {locked ? (
                 <View style={styles.badge}>
@@ -256,6 +236,7 @@ export default function ThemeSelector({ themes, selectedThemeId, onSelect }) {
 
       <ThemeUnlockModal
         visible={Boolean(unlockTheme)}
+        themeId={unlockTheme?.id}
         themeLabel={unlockTheme?.label ?? ""}
         priceLabel={unlockTheme ? getPriceLabel(unlockTheme.id) : ""}
         allThemesPriceLabel={getAllThemesPriceLabel()}

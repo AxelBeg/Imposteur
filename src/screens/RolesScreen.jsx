@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { Text, View } from "react-native";
 import BackButton from "../components/BackButton";
-import Counter from "../components/Counter";
 import FadeIn from "../components/FadeIn";
 import GradientScreen from "../components/GradientScreen";
 import HelpModal from "../components/HelpModal";
 import InfoButton from "../components/InfoButton";
 import PrimaryButton from "../components/PrimaryButton";
+import RoleCounter from "../components/RoleCounter";
 import ScreenTitle from "../components/ScreenTitle";
 import { useI18n } from "../i18n";
 import { isRoleCompositionValid, ROLES, totalRoleCount } from "../services/roles";
@@ -67,8 +67,8 @@ export default function RolesScreen({
         <View style={styles.rolesList}>
           {ROLES.map((role, index) => (
             <FadeIn key={role.id} from="right" delay={80 + index * 70}>
-            <Counter
-              label={role.label}
+            <RoleCounter
+              role={role}
               value={roleCounts[role.id] || 0}
               onIncrement={() => onIncrementRole(role.id)}
               onDecrement={() => onDecrementRole(role.id)}
@@ -95,6 +95,7 @@ export default function RolesScreen({
           title={t("rolesTitle")}
           lead={t("rolesHelpLead")}
           sections={["citoyen", "imposteur", "fantome"].map((roleId) => ({
+            roleId,
             title: t(`role_${roleId}`),
             color: colors.roles[roleId].accent,
             text: t(`roleHelp_${roleId}`),

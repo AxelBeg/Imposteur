@@ -19,6 +19,8 @@ export default {
     const singular = { imposteur: "impostor", citoyen: "civilian", fantome: "ghost" }[roleId];
     return `${count} ${count > 1 ? `${singular}s` : singular}`;
   },
+  roleAdd: "Add: {role}",
+  roleRemove: "Remove: {role}",
   rolesTitle: "Roles",
   rolesSubtitle: "Assign the roles",
   playersAssigned: "{total} / {count} players assigned",
@@ -154,7 +156,6 @@ export default {
   revealTap: "Tap to see your word",
   revealTapHint: "Make sure nobody's looking",
   revealYourWord: "Your word",
-  revealRole: "Role: {role}",
   revealA11y: "Shows your word until the next player",
   revealNextLocked: "Unlocks once you've seen your word",
   revealNextUnlocked: "Then pass the phone",

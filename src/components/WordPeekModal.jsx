@@ -6,6 +6,7 @@ import { getRole } from "../services/roles";
 import { capitalizeWord } from "../services/wordSelector";
 import { colors, fonts } from "../theme/theme";
 import { useStyles } from "../theme/layout";
+import { RoleBanner, RoleLettering } from "./Artwork";
 import FadeIn from "./FadeIn";
 import PrimaryButton from "./PrimaryButton";
 
@@ -19,7 +20,7 @@ export default function WordPeekModal({ player, showRoles = true, onClose }) {
     setShown(false);
   }, [player?.id]);
 
-  const { styles, fs } = useStyles(({ wp, hp, fs, shadows, page }) => ({
+  const { styles, fs, hp } = useStyles(({ wp, hp, fs, shadows, page }) => ({
     overlay: {
       flex: 1,
       backgroundColor: "rgba(8, 6, 28, 0.82)",
@@ -84,14 +85,10 @@ export default function WordPeekModal({ player, showRoles = true, onClose }) {
       color: colors.ink,
       textAlign: "center",
     },
-    roleChip: {
-      paddingVertical: hp(7),
-      paddingHorizontal: wp(14),
-      borderRadius: fs(14),
-    },
-    roleChipText: {
-      fontSize: fs(14),
-      fontWeight: "800",
+    // La carte a du padding : le bandeau revient jusqu'aux bords.
+    banner: {
+      marginTop: -hp(20),
+      marginHorizontal: -wp(16),
     },
     buttons: {
       width: "100%",
@@ -100,6 +97,9 @@ export default function WordPeekModal({ player, showRoles = true, onClose }) {
   }));
 
   const role = player ? getRole(player.roleId) : null;
+  // Roles caches : rien ne doit trahir le camp. Le fantome, lui, sait deja
+  // qu'il n'a pas de mot.
+  const showArt = Boolean(role) && (showRoles || !role.hasWord);
 
   return (
     <Modal visible={Boolean(player)} transparent animationType="fade" onRequestClose={onClose}>
@@ -112,6 +112,15 @@ export default function WordPeekModal({ player, showRoles = true, onClose }) {
 
             {shown ? (
               <View style={styles.card}>
+                {showArt ? (
+                  <RoleBanner
+                    roleId={role.id}
+                    height={hp(104)}
+                    imageSize={fs(116)}
+                    radius={fs(22)}
+                    style={styles.banner}
+                  />
+                ) : null}
                 {role.hasWord ? (
                   <>
                     <Text style={styles.wordLabel}>{t("revealYourWord").toUpperCase()}</Text>
@@ -122,13 +131,7 @@ export default function WordPeekModal({ player, showRoles = true, onClose }) {
                 ) : (
                   <Text style={styles.noWord}>{t("noWord")}</Text>
                 )}
-                {showRoles ? (
-                  <View style={[styles.roleChip, { backgroundColor: role.colors.soft }]}>
-                    <Text style={[styles.roleChipText, { color: role.colors.solid }]}>
-                      {t("revealRole", { role: role.label })}
-                    </Text>
-                  </View>
-                ) : null}
+                {showArt ? <RoleLettering roleId={role.id} height={fs(56)} /> : null}
               </View>
             ) : (
               <>

@@ -3,9 +3,11 @@ import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { useI18n } from "../i18n";
 import { colors } from "../theme/theme";
 import { useStyles } from "../theme/layout";
+import { ThemeImage } from "./Artwork";
 
 export default function ThemeUnlockModal({
   visible,
+  themeId,
   themeLabel,
   priceLabel,
   allThemesPriceLabel,
@@ -169,6 +171,7 @@ export default function ThemeUnlockModal({
           activeOpacity={1}
         />
         <View style={styles.sheet}>
+          <ThemeImage themeId={themeId} size={fs(104)} />
           <Text style={styles.title}>{t("unlockTitle", { theme: themeLabel })}</Text>
           <Text style={styles.lead}>{t("unlockLead")}</Text>
           <View style={styles.actions}>

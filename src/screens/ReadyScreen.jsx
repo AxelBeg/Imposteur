@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Image, Modal, Pressable, ScrollView, Text, View } from "react-native";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
+import { RoleBanner, RoleImage, RoleLettering } from "../components/Artwork";
 import BackButton from "../components/BackButton";
 import ConfirmModal from "../components/ConfirmModal";
 import FadeIn from "../components/FadeIn";
@@ -76,7 +77,7 @@ export default function ReadyScreen({ game, showRoles = true, onReplay, onEditSe
     };
   }, []);
 
-  const { styles, fs } = useStyles(({ wp, hp, fs, shadows, page }) => ({
+  const { styles, fs, hp } = useStyles(({ wp, hp, fs, shadows, page }) => ({
     container: {
       flex: 1,
       paddingHorizontal: page.paddingHorizontal,
@@ -168,17 +169,24 @@ export default function ReadyScreen({ game, showRoles = true, onReplay, onEditSe
     },
     cell: {
       width: "48.5%",
-      minHeight: hp(48),
+      minHeight: hp(54),
       flexDirection: "row",
       alignItems: "center",
-      justifyContent: "space-between",
       gap: wp(6),
-      paddingHorizontal: wp(12),
+      paddingLeft: wp(6),
+      paddingRight: wp(10),
       borderRadius: fs(14),
       borderWidth: 1,
+      overflow: "hidden",
+    },
+    cellImage: {
+      alignSelf: "flex-end",
+    },
+    cellCopy: {
+      flex: 1,
+      gap: hp(1),
     },
     cellName: {
-      flexShrink: 1,
       fontSize: fs(15),
       fontWeight: "700",
       color: "#E6E2FF",
@@ -319,13 +327,15 @@ export default function ReadyScreen({ game, showRoles = true, onReplay, onEditSe
       color: colors.textPrimary,
       textAlign: "center",
     },
+    // La fenetre a du padding : le bandeau revient jusqu'aux bords.
+    eliminationBanner: {
+      marginTop: -hp(24),
+      marginHorizontal: -wp(20),
+      marginBottom: hp(12),
+    },
     eliminationRole: {
-      fontSize: fs(15),
-      fontWeight: "800",
-      textTransform: "uppercase",
-      letterSpacing: wp(1),
-      marginTop: hp(4),
-      marginBottom: hp(18),
+      marginTop: hp(2),
+      marginBottom: hp(16),
     },
     remainingCard: {
       width: "100%",
@@ -422,10 +432,23 @@ export default function ReadyScreen({ game, showRoles = true, onReplay, onEditSe
     >
       <View style={styles.overlay}>
         <FadeIn from="pop" style={styles.eliminationSheet}>
+          {justEliminatedRole ? (
+            <RoleBanner
+              roleId={justEliminatedRole.id}
+              height={hp(124)}
+              imageSize={fs(180)}
+              radius={fs(23)}
+              style={styles.eliminationBanner}
+            />
+          ) : null}
           <Text style={styles.eliminationName}>{justEliminated?.name.toUpperCase()}</Text>
-          <Text style={[styles.eliminationRole, { color: justEliminatedRole?.colors.accent }]}>
-            {justEliminatedRole?.label}
-          </Text>
+          {justEliminatedRole ? (
+            <RoleLettering
+              roleId={justEliminatedRole.id}
+              height={fs(60)}
+              style={styles.eliminationRole}
+            />
+          ) : null}
 
           <View style={styles.remainingCard}>
             <Text style={styles.remainingTitle}>{t("remainingRoles")}</Text>
@@ -548,15 +571,18 @@ export default function ReadyScreen({ game, showRoles = true, onReplay, onEditSe
                         : { backgroundColor: colors.surface, borderColor: colors.border },
                     ]}
                   >
-                    <Text
-                      style={[styles.cellName, { color: isImpostor ? colors.ink : colors.textPrimary }]}
-                      numberOfLines={1}
-                    >
-                      {player.name}
-                    </Text>
-                    <Text style={[styles.cellRole, { color: isImpostor ? "#7A1515" : role.colors.accent }]}>
-                      {role.label}
-                    </Text>
+                    <RoleImage roleId={player.roleId} size={fs(46)} style={styles.cellImage} />
+                    <View style={styles.cellCopy}>
+                      <Text
+                        style={[styles.cellName, { color: isImpostor ? colors.ink : colors.textPrimary }]}
+                        numberOfLines={1}
+                      >
+                        {player.name}
+                      </Text>
+                      <Text style={[styles.cellRole, { color: isImpostor ? "#7A1515" : role.colors.accent }]}>
+                        {role.label}
+                      </Text>
+                    </View>
                   </FadeIn>
                 );
               })}
@@ -668,10 +694,13 @@ export default function ReadyScreen({ game, showRoles = true, onReplay, onEditSe
                       key={player.id}
                       style={[styles.cell, { backgroundColor: role.colors.background, borderColor: role.colors.border }]}
                     >
-                      <Text style={[styles.cellName, styles.cellNameEliminated]} numberOfLines={1}>
-                        {player.name}
-                      </Text>
-                      <Text style={[styles.cellRole, { color: role.colors.accent }]}>{role.label}</Text>
+                      <RoleImage roleId={player.roleId} size={fs(46)} style={styles.cellImage} />
+                      <View style={styles.cellCopy}>
+                        <Text style={[styles.cellName, styles.cellNameEliminated]} numberOfLines={1}>
+                          {player.name}
+                        </Text>
+                        <Text style={[styles.cellRole, { color: role.colors.accent }]}>{role.label}</Text>
+                      </View>
                     </View>
                   );
                 })}

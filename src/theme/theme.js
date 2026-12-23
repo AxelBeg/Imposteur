@@ -37,28 +37,29 @@ export const colors = {
   ink: "#241F3D",
   inkSecondary: "#67638A",
 
-  // accent : texte du role sur fond sombre. solid / soft : sur carte blanche.
+  // accent : texte du role sur fond sombre. solid : sur carte blanche.
+  // banner : fond derriere le personnage.
   roles: {
     imposteur: {
       background: "rgba(255,92,92,0.18)",
       border: "rgba(255,140,140,0.45)",
       accent: "#FFB3B3",
       solid: "#C92A2A",
-      soft: "#FFE3E3",
+      banner: "#C92A2A",
     },
     citoyen: {
       background: "rgba(185,168,255,0.16)",
       border: "rgba(185,168,255,0.40)",
       accent: "#D4CAFF",
       solid: "#5233D6",
-      soft: "#EDE9FE",
+      banner: "#35199C",
     },
     fantome: {
       background: "rgba(94,224,211,0.14)",
       border: "rgba(94,224,211,0.40)",
       accent: "#8EF0E5",
       solid: "#0F766E",
-      soft: "#E4F8F6",
+      banner: "#0F766E",
     },
   },
 };

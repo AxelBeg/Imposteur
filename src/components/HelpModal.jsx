@@ -2,11 +2,12 @@ import { Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "rea
 import { useI18n } from "../i18n";
 import { colors, fonts } from "../theme/theme";
 import { useStyles } from "../theme/layout";
+import { RoleImage } from "./Artwork";
 import PrimaryButton from "./PrimaryButton";
 
 export default function HelpModal({ visible, title, lead, sections, onClose }) {
   const { t } = useI18n();
-  const { styles } = useStyles(({ wp, hp, fs, shadows, page }) => ({
+  const { styles, fs } = useStyles(({ wp, hp, fs, shadows, page }) => ({
     overlay: {
       flex: 1,
       backgroundColor: "rgba(8, 6, 28, 0.7)",
@@ -51,6 +52,21 @@ export default function HelpModal({ visible, title, lead, sections, onClose }) {
       paddingHorizontal: wp(16),
       marginBottom: hp(10),
     },
+    // Avec un personnage : pose sur le bord du bas, texte a droite.
+    sectionWithRole: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: wp(10),
+      paddingLeft: wp(8),
+      overflow: "hidden",
+    },
+    roleImage: {
+      alignSelf: "flex-end",
+      marginBottom: -hp(14),
+    },
+    sectionCopy: {
+      flexShrink: 1,
+    },
     sectionTitle: {
       fontSize: fs(14),
       fontWeight: "800",
@@ -79,11 +95,14 @@ export default function HelpModal({ visible, title, lead, sections, onClose }) {
             {lead ? <Text style={styles.lead}>{lead}</Text> : null}
 
             {sections.map((section) => (
-              <View key={section.title} style={styles.section}>
+              <View key={section.title} style={[styles.section, section.roleId && styles.sectionWithRole]}>
+                {section.roleId ? <RoleImage roleId={section.roleId} size={fs(68)} style={styles.roleImage} /> : null}
+                <View style={styles.sectionCopy}>
                 <Text style={[styles.sectionTitle, { color: section.color ?? colors.primaryText }]}>
                   {section.title}
                 </Text>
                 <Text style={styles.sectionText}>{section.text}</Text>
+                </View>
               </View>
             ))}
           </ScrollView>
