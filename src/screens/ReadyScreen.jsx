@@ -11,6 +11,7 @@ import InfoButton from "../components/InfoButton";
 import PrimaryButton from "../components/PrimaryButton";
 import ScreenTitle from "../components/ScreenTitle";
 import WordPeekModal from "../components/WordPeekModal";
+import { useHardwareBack } from "../hooks/useHardwareBack";
 import { t as translate, useI18n } from "../i18n";
 import { trackGameAbandoned, trackGameFinished } from "../services/analytics";
 import { createSpeakOrder, nextSpeakOrderAfterElimination } from "../services/gameSetup";
@@ -240,6 +241,8 @@ export default function ReadyScreen({ game, showRoles = true, onReplay, onEditSe
       textAlign: "center",
     },
     duel: {
+      // Le contour jaune deborde de la carte : sans marge, la liste le coupe.
+      paddingHorizontal: fs(3),
       flexDirection: "row",
       gap: wp(10),
       marginTop: hp(18),
@@ -252,7 +255,8 @@ export default function ReadyScreen({ game, showRoles = true, onReplay, onEditSe
       alignItems: "center",
       justifyContent: "center",
       gap: hp(8),
-      paddingHorizontal: wp(8),
+      // Le badge VS mord sur les deux cartes : un mot long ne doit pas passer dessous.
+      paddingHorizontal: fs(20),
       boxShadow: `0px ${hp(6)}px 0px rgba(0,0,0,0.18)`,
     },
     duelCardImpostor: {
@@ -266,11 +270,23 @@ export default function ReadyScreen({ game, showRoles = true, onReplay, onEditSe
     },
     duelWord: {
       fontFamily: fonts.display,
-      fontSize: fs(26),
+      fontSize: fs(25),
       lineHeight: fs(30),
       paddingTop: fs(4),
       color: colors.ink,
       textAlign: "center",
+    },
+    duelWordMedium: {
+      fontSize: fs(20),
+      lineHeight: fs(24),
+    },
+    duelWordLong: {
+      fontSize: fs(16),
+      lineHeight: fs(20),
+    },
+    duelWordXLong: {
+      fontSize: fs(12),
+      lineHeight: fs(16),
     },
     vsWrap: {
       position: "absolute",
@@ -363,6 +379,17 @@ export default function ReadyScreen({ game, showRoles = true, onReplay, onEditSe
     },
   }));
 
+  // Taille selon le plus long morceau, pour ne jamais couper un mot en deux.
+  const duelWordStyle = (word) => {
+    const longest = Math.max(...word.split(/[\s-]+/).map((part) => part.length));
+    return [
+      styles.duelWord,
+      longest > 7 && styles.duelWordMedium,
+      longest > 9 && styles.duelWordLong,
+      longest > 12 && styles.duelWordXLong,
+    ];
+  };
+
   const leave = () => {
     if (!winner) {
       trackGameAbandoned({
@@ -373,6 +400,19 @@ export default function ReadyScreen({ game, showRoles = true, onReplay, onEditSe
     }
     onLeave();
   };
+
+  useHardwareBack(() => {
+    if (showWinner) {
+      if (!replaying) leave();
+      return true;
+    }
+    if (voteMode) {
+      setVoteMode(false);
+      return true;
+    }
+    // Sinon, BackButton demande confirmation avant de quitter.
+    return false;
+  });
 
   const replay = async () => {
     if (replaying) return;
@@ -516,7 +556,7 @@ export default function ReadyScreen({ game, showRoles = true, onReplay, onEditSe
                 <Text style={[styles.duelLabel, { color: colors.roles.citoyen.solid }]}>
                   {t("wordsCitizens")}
                 </Text>
-                <Text style={styles.duelWord} numberOfLines={3} adjustsFontSizeToFit>
+                <Text style={duelWordStyle(game.wordPair.citoyen)} numberOfLines={3} adjustsFontSizeToFit>
                   {capitalizeWord(game.wordPair.citoyen).toUpperCase()}
                 </Text>
               </FadeIn>
@@ -529,7 +569,7 @@ export default function ReadyScreen({ game, showRoles = true, onReplay, onEditSe
                 <Text style={[styles.duelLabel, { color: colors.roles.imposteur.solid }]}>
                   {t("wordsImpostors", { count: impostors.length })}
                 </Text>
-                <Text style={styles.duelWord} numberOfLines={3} adjustsFontSizeToFit>
+                <Text style={duelWordStyle(game.wordPair.imposteur)} numberOfLines={3} adjustsFontSizeToFit>
                   {capitalizeWord(game.wordPair.imposteur).toUpperCase()}
                 </Text>
               </FadeIn>
