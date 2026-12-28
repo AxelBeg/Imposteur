@@ -56,7 +56,7 @@ function Current() {
         />
       );
     default:
-      return <ReadyScreen game={game} onReplay={noop} onEditSettings={noop} onLeave={noop} />;
+      return <ReadyScreen game={game} showRoles={SHOW_ROLES} onReplay={noop} onEditSettings={noop} onLeave={noop} />;
   }
 }
 

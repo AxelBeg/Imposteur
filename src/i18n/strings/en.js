@@ -1,7 +1,6 @@
 export default {
   // Home
   appName: "Infinite Impostor",
-  tagline: "Endless possible games",
   addPlayersTitle: "Add the players sitting around the table",
   addPlayerPlaceholder: "Add a player",
   maxPlayersReached: "Maximum number of players reached ({max})",
@@ -152,9 +151,7 @@ export default {
   themeChip: "Theme: {theme}",
   revealProgress: "Player {n} of {total}",
   revealTurnOf: "Up next",
-  revealLookAway: "Everyone else, look away!",
-  revealTap: "Tap to see your word",
-  revealTapHint: "Make sure nobody's looking",
+  revealTap: "Tap the card to flip it",
   revealYourWord: "Your word",
   revealA11y: "Shows your word until the next player",
   revealNextLocked: "Unlocks once you've seen your word",

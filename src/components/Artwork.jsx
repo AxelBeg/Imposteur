@@ -1,4 +1,4 @@
-import { Image, StyleSheet, View } from "react-native";
+import { Animated, Image, StyleSheet, View } from "react-native";
 import { useI18n } from "../i18n";
 import { getRole } from "../services/roles";
 
@@ -34,6 +34,15 @@ const LETTERING = {
   },
 };
 const LETTERING_HEIGHT = 76;
+
+// Titre du jeu sur deux lignes, la premiere en arc. Images de 1140 de large ;
+// TITLE_CUT : ligne ou s'arretent les personnages, cachee par la premiere ligne.
+const TITLE = {
+  fr: { source: require("../../assets/illustrations/lettering/title.fr.png"), height: 433 },
+  en: { source: require("../../assets/illustrations/lettering/title.en.png"), height: 461 },
+};
+const TITLE_WIDTH = 1140;
+const TITLE_CUT = 88;
 
 // Decoratif : le nom du role est toujours ecrit ou lu a cote.
 export function RoleImage({ roleId, size, style }) {
@@ -76,6 +85,39 @@ export function RoleLettering({ roleId, height, style }) {
   );
 }
 
+// Les trois roles cote a cote, poses derriere le titre du jeu. Leur coupe du bas
+// tombe dans le contour sombre du titre (plein a mi-hauteur) : rien ne depasse.
+// scale : taille du groupe, 1 pour un titre de 380 de large.
+export function TitleArt({ scale, titleStyle }) {
+  const { t, language } = useI18n();
+  const title = TITLE[language] ?? TITLE.en;
+  const width = 380 * scale;
+  const ratio = width / TITLE_WIDTH;
+  const side = 152 * scale;
+  const middle = 186 * scale;
+  return (
+    <View style={{ width, alignItems: "center" }}>
+      <View style={{ width, height: 172 * scale, marginBottom: -TITLE_CUT * ratio }}>
+        <RoleImage roleId="citoyen" size={side} style={[localStyles.titleRole, { left: 8 * scale }]} />
+        <RoleImage roleId="fantome" size={side} style={[localStyles.titleRole, { right: 8 * scale }]} />
+        <RoleImage
+          roleId="imposteur"
+          size={middle}
+          style={[localStyles.titleRole, { left: (width - middle) / 2 }]}
+        />
+      </View>
+      <Animated.Image
+        source={title.source}
+        style={[{ width, height: title.height * ratio }, titleStyle]}
+        resizeMode="contain"
+        accessible
+        accessibilityRole="header"
+        accessibilityLabel={t("appName")}
+      />
+    </View>
+  );
+}
+
 // Bandeau a la couleur du role, en haut d'une carte. Le personnage est pose
 // sur le bord du bas et depasse en haut s'il est plus grand que le bandeau :
 // la carte ne doit donc pas couper ce qui deborde.
@@ -102,6 +144,10 @@ const localStyles = StyleSheet.create({
   banner: {
     alignSelf: "stretch",
     alignItems: "center",
+  },
+  titleRole: {
+    position: "absolute",
+    bottom: 0,
   },
   bannerImage: {
     position: "absolute",

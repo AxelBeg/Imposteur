@@ -38,7 +38,8 @@ export const colors = {
   inkSecondary: "#67638A",
 
   // accent : texte du role sur fond sombre. solid : sur carte blanche.
-  // banner : fond derriere le personnage.
+  // banner : fond derriere le personnage. card / cardEdge : degrade et tranche
+  // de la carte du mot.
   roles: {
     imposteur: {
       background: "rgba(255,92,92,0.18)",
@@ -46,6 +47,8 @@ export const colors = {
       accent: "#FFB3B3",
       solid: "#C92A2A",
       banner: "#C92A2A",
+      card: "linear-gradient(165deg, #D93434 0%, #A81E1E 100%)",
+      cardEdge: "#6E1212",
     },
     citoyen: {
       background: "rgba(185,168,255,0.16)",
@@ -53,6 +56,8 @@ export const colors = {
       accent: "#D4CAFF",
       solid: "#5233D6",
       banner: "#35199C",
+      card: "linear-gradient(165deg, #5233D6 0%, #35199C 100%)",
+      cardEdge: "#1E0D66",
     },
     fantome: {
       background: "rgba(94,224,211,0.14)",
@@ -60,6 +65,8 @@ export const colors = {
       accent: "#8EF0E5",
       solid: "#0F766E",
       banner: "#0F766E",
+      card: "linear-gradient(165deg, #14948A 0%, #0B5F58 100%)",
+      cardEdge: "#06403B",
     },
   },
 };

@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import {
   Animated,
   FlatList,
-  Image,
   Keyboard,
   Linking,
   TouchableOpacity,
@@ -11,6 +10,7 @@ import {
   View,
 } from "react-native";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
+import { TitleArt } from "../components/Artwork";
 import FadeIn from "../components/FadeIn";
 import GradientScreen from "../components/GradientScreen";
 import PrimaryButton from "../components/PrimaryButton";
@@ -21,55 +21,31 @@ import { colors, fonts } from "../theme/theme";
 import { useStyles } from "../theme/layout";
 import { useReduceMotion } from "../theme/motion";
 
-// Titre « IMPOSTEUR INFINI » : petite pulsation avec lueur toutes les 5 s.
-function PulsingTitle({ text, style, glowStyle }) {
+// Titre du jeu et les trois roles : une seule petite pulsation du titre a
+// l'ouverture de l'ecran, une fois le titre apparu.
+function PulsingTitle({ scale: size }) {
   const reduce = useReduceMotion();
   const scale = useRef(new Animated.Value(1)).current;
-  const glow = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     if (reduce) {
       scale.setValue(1);
-      glow.setValue(0);
       return undefined;
     }
-    const step = (value, toValue, duration) =>
-      Animated.timing(value, { toValue, duration, useNativeDriver: true });
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.delay(4200),
-        Animated.parallel([
-          Animated.sequence([
-            step(scale, 1.07, 200),
-            step(scale, 0.98, 200),
-            step(scale, 1.02, 200),
-            step(scale, 1, 200),
-          ]),
-          Animated.sequence([step(glow, 1, 200), step(glow, 0, 600)]),
-        ]),
-      ])
-    );
-    loop.start();
-    return () => loop.stop();
+    const step = (toValue) =>
+      Animated.timing(scale, { toValue, duration: 200, useNativeDriver: true });
+    const pulse = Animated.sequence([
+      Animated.delay(700),
+      step(1.05),
+      step(0.99),
+      step(1.015),
+      step(1),
+    ]);
+    pulse.start();
+    return () => pulse.stop();
   }, [reduce]);
 
-  return (
-    <Animated.View style={{ width: "100%", transform: [{ scale }] }}>
-      <Animated.Text
-        style={[style, glowStyle, { opacity: glow, position: "absolute", left: 0, right: 0 }]}
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        accessible={false}
-        importantForAccessibility="no"
-        aria-hidden
-      >
-        {text}
-      </Animated.Text>
-      <Text style={style} numberOfLines={1} adjustsFontSizeToFit accessibilityRole="header">
-        {text}
-      </Text>
-    </Animated.View>
-  );
+  return <TitleArt scale={size} titleStyle={{ transform: [{ scale }] }} />;
 }
 
 export default function MenuScreen({
@@ -90,7 +66,7 @@ export default function MenuScreen({
   // Les joueurs deja presents a l'ouverture entrent un par un ; un joueur
   // ajoute ensuite apparait tout de suite.
   const mountedAt = useRef(Date.now());
-  const { styles, fs } = useStyles(({ wp, hp, fs, shadows, page }) => ({
+  const { styles, fs } = useStyles(({ width, wp, hp, fs, shadows, page }) => ({
     container: {
       flex: 1,
       paddingHorizontal: page.paddingHorizontal,
@@ -118,48 +94,16 @@ export default function MenuScreen({
     },
     hero: {
       alignItems: "center",
-      paddingTop: hp(8),
-    },
-    logoGlow: {
-      width: fs(124),
-      height: fs(112),
-      alignItems: "center",
-      justifyContent: "center",
-      experimental_backgroundImage:
-        "radial-gradient(closest-side, rgba(255,197,61,0.45), rgba(255,197,61,0))",
-    },
-    logo: {
-      width: fs(104),
-      height: fs(104),
-    },
-    title: {
-      fontFamily: fonts.display,
-      fontSize: fs(40),
-      lineHeight: fs(46),
-      paddingTop: fs(6),
-      color: colors.title,
-      textAlign: "center",
-      textShadowColor: colors.primaryShadow,
-      textShadowOffset: { width: 0, height: fs(3) },
-      textShadowRadius: 0,
-    },
-    titleGlow: {
-      textShadowColor: "rgba(255,230,156,0.9)",
-      textShadowOffset: { width: 0, height: 0 },
-      textShadowRadius: fs(18),
-    },
-    subtitle: {
-      fontSize: fs(15),
-      color: colors.textSecondary,
-      textAlign: "center",
-      marginTop: hp(2),
+      paddingTop: hp(32),
+      // Le titre est un peu plus large que le contenu.
+      marginHorizontal: -page.paddingHorizontal,
     },
     playersHeader: {
       flexDirection: "row",
       alignItems: "center",
-      justifyContent: "space-between",
-      marginTop: hp(22),
-      marginBottom: hp(12),
+      gap: wp(10),
+      marginTop: hp(20),
+      paddingBottom: hp(12),
     },
     playersTitle: {
       fontFamily: fonts.display,
@@ -168,15 +112,18 @@ export default function MenuScreen({
       color: colors.textPrimary,
     },
     countChip: {
-      backgroundColor: colors.primarySoft,
-      paddingVertical: hp(6),
-      paddingHorizontal: wp(12),
+      minWidth: fs(28),
+      height: fs(28),
+      paddingHorizontal: fs(6),
       borderRadius: fs(14),
+      backgroundColor: colors.primary,
+      alignItems: "center",
+      justifyContent: "center",
     },
     countChipText: {
-      color: colors.primaryText,
-      fontWeight: "700",
-      fontSize: fs(14),
+      color: colors.onPrimary,
+      fontWeight: "800",
+      fontSize: fs(15),
     },
     addRow: {
       flexDirection: "row",
@@ -225,30 +172,22 @@ export default function MenuScreen({
       gap: hp(8),
       paddingBottom: hp(12),
     },
+    listRow: {
+      gap: wp(8),
+    },
+    // Moitie de la largeur, meme quand la derniere ligne n'a qu'un joueur.
+    playerCell: {
+      width: (width - 2 * page.paddingHorizontal - wp(8)) / 2,
+    },
     playerRow: {
       height: hp(50),
       flexDirection: "row",
       alignItems: "center",
-      gap: wp(12),
-      paddingLeft: wp(12),
-      paddingRight: wp(4),
+      paddingLeft: wp(14),
       backgroundColor: colors.surface,
       borderColor: colors.border,
       borderWidth: 1,
       borderRadius: fs(14),
-    },
-    initial: {
-      width: fs(28),
-      height: fs(28),
-      borderRadius: fs(14),
-      backgroundColor: "rgba(255,197,61,0.18)",
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    initialText: {
-      color: colors.primaryText,
-      fontWeight: "800",
-      fontSize: fs(14),
     },
     playerName: {
       flex: 1,
@@ -339,33 +278,14 @@ export default function MenuScreen({
           <Text style={styles.languageText}>{language.toUpperCase()}</Text>
         </TouchableOpacity>
 
-        <FadeIn style={styles.hero}>
-          <FadeIn from="pop" style={styles.logoGlow}>
-            <Image
-              source={require("../../assets/logo_head.png")}
-              style={styles.logo}
-              resizeMode="contain"
-              accessibilityLabel={t("appName")}
-            />
+        <View style={styles.hero}>
+          <FadeIn>
+            <PulsingTitle scale={fs(0.85)} />
           </FadeIn>
-          <PulsingTitle
-            text={t("appName").toUpperCase()}
-            style={styles.title}
-            glowStyle={styles.titleGlow}
-          />
-          <Text style={styles.subtitle}>{t("tagline")}</Text>
-        </FadeIn>
+          <FadeIn delay={200} style={styles.playersHeader}>
 
-        <FadeIn delay={200} style={styles.playersHeader}>
-          <Text style={styles.playersTitle} accessibilityRole="header">
-            {t("playersHeading")}
-          </Text>
-          {players.length > 0 ? (
-            <View style={styles.countChip}>
-              <Text style={styles.countChipText}>{t("playersCount", { count: players.length })}</Text>
-            </View>
-          ) : null}
-        </FadeIn>
+          </FadeIn>
+        </View>
 
         <FadeIn delay={260}>
           {canAdd ? (
@@ -403,17 +323,16 @@ export default function MenuScreen({
         <FlatList
           style={styles.list}
           data={players}
+          numColumns={2}
+          columnWrapperStyle={styles.listRow}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           keyExtractor={(item, index) => `${item}-${players.length - index}`}
           contentContainerStyle={styles.listContent}
           renderItem={({ item, index }) => (
-            <FadeIn delay={rowDelay(index)}>
+            <FadeIn delay={rowDelay(index)} style={styles.playerCell}>
               <View style={styles.playerRow}>
-                <View style={styles.initial}>
-                  <Text style={styles.initialText}>{item.charAt(0).toUpperCase()}</Text>
-                </View>
                 <Text style={styles.playerName} numberOfLines={1}>
                   {item}
                 </Text>
