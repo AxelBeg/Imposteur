@@ -7,20 +7,20 @@ import { colors } from "../theme/theme";
 // label est lu a chaque rendu, dans la langue de l'interface.
 export const ROLES = [
   {
-    id: "imposteur",
-    get label() {
-      return t("role_imposteur");
-    },
-    hasWord: true,
-    colors: colors.roles.imposteur,
-  },
-  {
     id: "citoyen",
     get label() {
       return t("role_citoyen");
     },
     hasWord: true,
     colors: colors.roles.citoyen,
+  },
+  {
+    id: "imposteur",
+    get label() {
+      return t("role_imposteur");
+    },
+    hasWord: true,
+    colors: colors.roles.imposteur,
   },
   {
     id: "fantome",
@@ -32,11 +32,11 @@ export const ROLES = [
   },
 ];
 
-export const MIN_PLAYERS = 2;
+export const MIN_PLAYERS = 3;
 
-// Roles qui doivent obligatoirement etre presents au moins une fois pour
-// qu'une partie ait un sens.
-export const REQUIRED_ROLE_IDS = ["imposteur", "citoyen"];
+// Nombre minimum de joueurs par role. Avec un seul citoyen, la partie serait
+// perdue avant de commencer (voir getGameWinner).
+export const MIN_ROLE_COUNTS = { imposteur: 1, citoyen: 2 };
 
 export function getRole(roleId) {
   return ROLES.find((role) => role.id === roleId);
@@ -74,7 +74,9 @@ export function totalRoleCount(roleCounts) {
 export function isRoleCompositionValid(roleCounts, playerCount) {
   const total = totalRoleCount(roleCounts);
   if (total !== playerCount) return false;
-  return REQUIRED_ROLE_IDS.every((roleId) => (roleCounts[roleId] || 0) >= 1);
+  return Object.entries(MIN_ROLE_COUNTS).every(
+    ([roleId, min]) => (roleCounts[roleId] || 0) >= min
+  );
 }
 
 export function countAliveByRole(players, eliminatedIds) {
@@ -88,12 +90,14 @@ export function countAliveByRole(players, eliminatedIds) {
 }
 
 // Les citoyens gagnent quand plus aucun imposteur ni fantome n'est en jeu.
-// Ils perdent quand plus aucun citoyen n'est en vie.
+// Ils perdent des qu'il ne reste qu'un citoyen face a un adversaire : a un
+// contre un, le vote serait bloque. (La victoire du fantome qui devine le mot
+// est geree par ReadyScreen.)
 export function getGameWinner(aliveCounts) {
-  if (aliveCounts.citoyen === 0) return "citizens_lost";
   if ((aliveCounts.imposteur || 0) === 0 && (aliveCounts.fantome || 0) === 0) {
     return "citizens_won";
   }
+  if ((aliveCounts.citoyen || 0) <= 1) return "citizens_lost";
   return null;
 }
 
@@ -101,10 +105,4 @@ export function formatRoleCount(roleId, count) {
   const role = getRole(roleId);
   if (!role || count <= 0) return null;
   return t("roleCount", { roleId, count });
-}
-
-export function formatRemainingRoles(aliveCounts) {
-  return ROLES.map((role) => formatRoleCount(role.id, aliveCounts[role.id] || 0)).filter(
-    Boolean
-  );
 }

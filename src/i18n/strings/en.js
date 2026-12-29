@@ -4,7 +4,7 @@ export default {
   addPlayersTitle: "Add the players sitting around the table",
   addPlayerPlaceholder: "Add a player",
   maxPlayersReached: "Maximum number of players reached ({max})",
-  minPlayersError: "Add at least two players to start",
+  minPlayersError: "Add at least three players to start",
   next: "Next",
   devTestMode: "Test mode (dev)",
   languageA11y: "Language: English. Switch to French",
@@ -23,6 +23,7 @@ export default {
   rolesTitle: "Roles",
   rolesSubtitle: "Assign the roles",
   playersAssigned: "{total} / {count} players assigned",
+  rolesMinimum: "You need at least {imposteur} impostor and {citoyen} civilians",
   rolesHelpLead:
     "Choose how many players get each role. The total must match the number of players.",
   roleHelp_citoyen:
@@ -30,7 +31,7 @@ export default {
   roleHelp_imposteur:
     "Gets a different word, close to the civilians' one. Must blend into the discussion without being unmasked.",
   roleHelp_fantome:
-    "Gets no word at all. Must guess the theme by listening, without revealing they don't know the secret word.",
+    "Gets no word at all. Must blend into the discussion. If eliminated, they win by guessing the civilians' word.",
 
   // Themes
   theme_general: "General",
@@ -93,8 +94,11 @@ export default {
   similarityHint_1: "Distant words",
   similarityHint_2: "Close words",
   similarityHint_3: "Very close words",
+  similarityShort_1: "Distant",
+  similarityShort_2: "Close",
+  similarityShort_3: "Very close",
   combinations: ({ count, formatted }) =>
-    `${formatted} possible combination${count > 1 ? "s" : ""}`,
+    `${formatted} combination${count > 1 ? "s" : ""}`,
 
   // Word reveal
   passPhone: "Pass the phone to {name}, then reveal your word",
@@ -126,9 +130,9 @@ export default {
   citizensHelp:
     "Show the other civilians you're on their side, without giving too many clues to the other players.",
   impostorsAndGhosts: "Impostors and ghosts",
-  impostorsHelp: "Blend into the discussion and don't get unmasked.",
-  remainingRoles: "Remaining roles",
-  nobodyLeft: "Nobody left in play",
+  impostorsHelp: "Blend into the discussion and don't get unmasked. You win if only one civilian is left.",
+  ghosts: "Ghosts",
+  ghostsHelp: "Once eliminated, a ghost gets one try to type the civilians' word. If it's right, they win.",
   continue: "Continue",
 
   // Test screen (dev)
@@ -146,12 +150,9 @@ export default {
   addPlayerA11y: "Add player",
   backA11y: "Back",
   leaveGameA11y: "Leave the game",
-  similarityLead: "The closer they are, the better the impostor hides",
   yourGame: "Your game",
   themeChip: "Theme: {theme}",
-  revealProgress: "Player {n} of {total}",
   revealTurnOf: "Up next",
-  revealTap: "Tap the card to flip it",
   revealYourWord: "Your word",
   revealA11y: "Shows your word until the next player",
   revealNextLocked: "Unlocks once you've seen your word",
@@ -167,10 +168,20 @@ export default {
   startVote: "Go to the vote",
   votePick: "Tap the player to eliminate",
   cancelVote: "Cancel the vote",
+  eliminatedWas: "was…",
   eliminateConfirm: "Eliminate {name}?",
   eliminatedSection: "Eliminated",
+  eliminatedA11y: "{name}, {role}, eliminated",
   impostorsWin: ({ count }) => (count > 1 ? "The impostors win!" : "The impostor wins!"),
   citizensWin: "The civilians win!",
+  ghostsWin: ({ count }) => (count > 1 ? "The ghosts win!" : "The ghost wins!"),
+  impostorsAndGhostsWin: ({ impostors, ghosts }) =>
+    `The ${impostors > 1 ? "impostors" : "impostor"} and the ${ghosts > 1 ? "ghosts" : "ghost"} win!`,
+  ghostGuessedRight: "{name} guessed the civilians' word",
+  ghostGuessLead: "Last chance, {name}: type the civilians' word to win. One try only!",
+  ghostGuessPlaceholder: "The civilians' word",
+  ghostGuessSubmit: "Submit",
+  ghostGuessWrong: "Wrong! It isn't “{guess}”.",
   impostorsBluffed: ({ names }) => `${names} bluffed all the way`,
   impostorsCaught: ({ count }) =>
     count > 1 ? "The impostors were unmasked" : "The impostor was unmasked",

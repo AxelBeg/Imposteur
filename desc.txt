@@ -16,11 +16,11 @@ Comment jouer
 Les rôles
 • Citoyen : vous avez le mot secret. Trouvez l'imposteur sans trop en dire.
 • Imposteur : votre mot est différent. Restez incognito.
-• Fantôme : vous n'avez aucun mot. Devinez le thème sans vous faire repérer.
+• Fantôme : vous n'avez aucun mot. Ne vous faites pas repérer ; éliminé, devinez le mot des citoyens pour gagner.
 
 Thèmes
 Le thème Général est gratuit et déjà très fourni en mots divers. Animaux, Films, Nourriture, Métiers et Sport se débloquent avec une publicité (une partie) ou un achat unique.
 
 L'application contient des publicités. Des achats intégrés permettent de débloquer des thèmes de façon permanente.
 
-À partir de 2 joueurs, jusqu'à 20. Idéal entre amis, en soirée ou en famille.
+À partir de 3 joueurs, jusqu'à 20. Idéal entre amis, en soirée ou en famille.

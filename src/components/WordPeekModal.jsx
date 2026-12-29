@@ -5,7 +5,8 @@ import { colors, fonts } from "../theme/theme";
 import { useStyles } from "../theme/layout";
 import FadeIn from "./FadeIn";
 import PrimaryButton from "./PrimaryButton";
-import WordCard, { CARD_RATIO } from "./WordCard";
+import { CARD_RATIO } from "./FlipCard";
+import WordCard from "./WordCard";
 
 // Pour revoir son mot pendant la partie. En deux temps, comme a la
 // distribution : d'abord la carte cachee sous le nom du joueur, le temps qu'il
@@ -34,7 +35,7 @@ export default function WordPeekModal({ player, showRoles = true, onClose }) {
       fontFamily: fonts.display,
       fontSize: fs(48),
       lineHeight: fs(54),
-      paddingTop: fs(8),
+      paddingTop: fs(12),
       color: colors.textPrimary,
       textAlign: "center",
     },

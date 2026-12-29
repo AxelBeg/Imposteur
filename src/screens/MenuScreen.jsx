@@ -350,10 +350,8 @@ export default function MenuScreen({
         />
 
         <FadeIn delay={600} style={styles.footer}>
-          {playerCountErrorVisible ? (
+          {playerCountErrorVisible && (
             <Text style={styles.errorText}>{t("minPlayersError")}</Text>
-          ) : (
-            <Text style={styles.hint}>{t("minPlayersHint", { min: MIN_PLAYERS })}</Text>
           )}
 
           <PrimaryButton label={t("next")} onPress={goNext} />

@@ -29,7 +29,9 @@ const WORDS = Object.fromEntries(
   Object.keys(NAMES).map((lang) => [lang, (PAIRS[PARAMS.get('pair')] || PAIRS.pharmacien)[lang]]),
 );
 // Repartition par defaut de l'app pour 6 joueurs : 1 imposteur, 1 fantome, 4 citoyens.
-const ROLE_IDS = ['citoyen', 'citoyen', 'fantome', 'imposteur', 'citoyen', 'citoyen'];
+// `?roles=` la remplace, une lettre par joueur (c, i, f) : `?roles=iicccc`.
+const LETTERS = { c: 'citoyen', i: 'imposteur', f: 'fantome' };
+const ROLE_IDS = [...(PARAMS.get('roles') || 'ccficc')].map((letter) => LETTERS[letter]);
 
 export const SHOW_ROLES = !PARAMS.has('hidden');
 export const REVEALED = !PARAMS.has('covered');

@@ -1,10 +1,13 @@
 import { Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useI18n } from "../i18n";
+import { getRole } from "../services/roles";
 import { colors, fonts } from "../theme/theme";
 import { useStyles } from "../theme/layout";
-import { RoleImage } from "./Artwork";
+import { RoleLettering, RolePortrait } from "./Artwork";
 import PrimaryButton from "./PrimaryButton";
 
+// sections : { title, text, color } ou { roleId, text }. Avec un role, la carte
+// prend sa couleur et montre son portrait et son nom dessine.
 export default function HelpModal({ visible, title, lead, sections, onClose }) {
   const { t } = useI18n();
   const { styles, fs } = useStyles(({ wp, hp, fs, shadows, page }) => ({
@@ -36,9 +39,8 @@ export default function HelpModal({ visible, title, lead, sections, onClose }) {
     },
     lead: {
       fontSize: fs(15),
-      fontWeight: "600",
-      color: colors.textPrimary,
-      lineHeight: hp(22),
+      color: colors.textSecondary,
+      lineHeight: hp(21),
       textAlign: "center",
       marginBottom: hp(18),
     },
@@ -52,20 +54,25 @@ export default function HelpModal({ visible, title, lead, sections, onClose }) {
       paddingHorizontal: wp(16),
       marginBottom: hp(10),
     },
-    // Avec un personnage : pose sur le bord du bas, texte a droite.
-    sectionWithRole: {
+    roleSection: {
       flexDirection: "row",
       alignItems: "center",
-      gap: wp(10),
-      paddingLeft: wp(8),
-      overflow: "hidden",
+      gap: wp(14),
+      paddingVertical: hp(12),
+      paddingLeft: wp(12),
+      paddingRight: wp(14),
+      borderWidth: 1.5,
+      borderRadius: fs(20),
     },
-    roleImage: {
-      alignSelf: "flex-end",
-      marginBottom: -hp(14),
+    roleCopy: {
+      flex: 1,
+      gap: hp(6),
     },
-    sectionCopy: {
-      flexShrink: 1,
+    roleText: {
+      fontSize: fs(14),
+      fontWeight: "500",
+      color: colors.textPrimary,
+      lineHeight: hp(19),
     },
     sectionTitle: {
       fontSize: fs(14),
@@ -94,17 +101,31 @@ export default function HelpModal({ visible, title, lead, sections, onClose }) {
             <Text style={styles.title}>{title}</Text>
             {lead ? <Text style={styles.lead}>{lead}</Text> : null}
 
-            {sections.map((section) => (
-              <View key={section.title} style={[styles.section, section.roleId && styles.sectionWithRole]}>
-                {section.roleId ? <RoleImage roleId={section.roleId} size={fs(68)} style={styles.roleImage} /> : null}
-                <View style={styles.sectionCopy}>
-                <Text style={[styles.sectionTitle, { color: section.color ?? colors.primaryText }]}>
-                  {section.title}
-                </Text>
-                <Text style={styles.sectionText}>{section.text}</Text>
+            {sections.map((section) => {
+              if (section.roleId) {
+                const { background, border } = getRole(section.roleId).colors;
+                return (
+                  <View
+                    key={section.roleId}
+                    style={[styles.section, styles.roleSection, { backgroundColor: background, borderColor: border }]}
+                  >
+                    <RolePortrait roleId={section.roleId} size={fs(84)} />
+                    <View style={styles.roleCopy}>
+                      <RoleLettering roleId={section.roleId} height={fs(28)} />
+                      <Text style={styles.roleText}>{section.text}</Text>
+                    </View>
+                  </View>
+                );
+              }
+              return (
+                <View key={section.title} style={styles.section}>
+                  <Text style={[styles.sectionTitle, { color: section.color ?? colors.primaryText }]}>
+                    {section.title}
+                  </Text>
+                  <Text style={styles.sectionText}>{section.text}</Text>
                 </View>
-              </View>
-            ))}
+              );
+            })}
           </ScrollView>
 
           <View style={styles.actions}>

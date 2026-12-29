@@ -5,7 +5,7 @@ export default {
   addPlayersTitle: "Ajoutez les joueurs présents autour de la table",
   addPlayerPlaceholder: "Ajouter un joueur",
   maxPlayersReached: "Nombre maximum de joueurs atteint ({max})",
-  minPlayersError: "Ajoutez au moins deux joueurs pour commencer",
+  minPlayersError: "Ajoutez au moins trois joueurs pour commencer",
   next: "Suivant",
   devTestMode: "Mode test (dev)",
   languageA11y: "Langue : français. Passer en anglais",
@@ -24,6 +24,7 @@ export default {
   rolesTitle: "Les rôles",
   rolesSubtitle: "Répartissez les rôles",
   playersAssigned: "{total} / {count} joueurs assignés",
+  rolesMinimum: "Il faut au moins {imposteur} imposteur et {citoyen} citoyens",
   rolesHelpLead:
     "Choisissez combien de joueurs auront chaque rôle. Le total doit correspondre au nombre de joueurs.",
   roleHelp_citoyen:
@@ -31,7 +32,7 @@ export default {
   roleHelp_imposteur:
     "Reçoit un mot différent, proche de celui des citoyens. Doit se fondre dans la discussion sans se faire démasquer.",
   roleHelp_fantome:
-    "Ne reçoit aucun mot. Doit deviner le thème en écoutant, sans révéler qu'il ne connaît pas le mot secret.",
+    "Ne reçoit aucun mot. Doit se fondre dans la discussion. S'il est éliminé, il gagne en devinant le mot des citoyens.",
 
   // Thèmes
   theme_general: "Général",
@@ -95,8 +96,11 @@ export default {
   similarityHint_1: "Mots éloignés",
   similarityHint_2: "Mots proches",
   similarityHint_3: "Mots très proches",
+  similarityShort_1: "Éloignés",
+  similarityShort_2: "Proches",
+  similarityShort_3: "Très proches",
   combinations: ({ count, formatted }) =>
-    `${formatted} combinaison${count > 1 ? "s" : ""} possible${count > 1 ? "s" : ""}`,
+    `${formatted} combinaison${count > 1 ? "s" : ""}`,
 
   // Distribution des mots
   passPhone: "Passez le téléphone à {name}, puis découvrez votre mot",
@@ -128,9 +132,9 @@ export default {
   citizensHelp:
     "Faites comprendre aux autres citoyens que vous êtes ensemble, sans donner trop d'indices aux autres joueurs.",
   impostorsAndGhosts: "Imposteurs et fantômes",
-  impostorsHelp: "Mêlez-vous à la discussion et ne vous faites pas démasquer.",
-  remainingRoles: "Rôles restants",
-  nobodyLeft: "Plus personne en jeu",
+  impostorsHelp: "Mêlez-vous à la discussion et ne vous faites pas démasquer. Vous gagnez s'il ne reste qu'un citoyen.",
+  ghosts: "Fantômes",
+  ghostsHelp: "Éliminé, un fantôme a un essai pour écrire le mot des citoyens. S'il trouve, il gagne.",
   continue: "Continuer",
 
   // Écran de test (dev)
@@ -148,12 +152,9 @@ export default {
   addPlayerA11y: "Ajouter le joueur",
   backA11y: "Retour",
   leaveGameA11y: "Quitter la partie",
-  similarityLead: "Plus c'est proche, plus l'imposteur se cache bien",
   yourGame: "Votre partie",
   themeChip: "Thème : {theme}",
-  revealProgress: "Joueur {n} sur {total}",
   revealTurnOf: "Au tour de",
-  revealTap: "Touchez la carte pour la retourner",
   revealYourWord: "Votre mot",
   revealA11y: "Affiche votre mot jusqu'au joueur suivant",
   revealNextLocked: "S'active quand vous avez vu votre mot",
@@ -169,10 +170,20 @@ export default {
   startVote: "Passer au vote",
   votePick: "Touchez le joueur à éliminer",
   cancelVote: "Annuler le vote",
+  eliminatedWas: "était…",
   eliminateConfirm: "Éliminer {name} ?",
   eliminatedSection: "Éliminés",
+  eliminatedA11y: "{name}, {role}, éliminé",
   impostorsWin: ({ count }) => (count > 1 ? "Les imposteurs gagnent !" : "L'imposteur gagne !"),
   citizensWin: "Les citoyens gagnent !",
+  ghostsWin: ({ count }) => (count > 1 ? "Les fantômes gagnent !" : "Le fantôme gagne !"),
+  impostorsAndGhostsWin: ({ impostors, ghosts }) =>
+    `${impostors > 1 ? "Les imposteurs" : "L'imposteur"} et ${ghosts > 1 ? "les fantômes" : "le fantôme"} gagnent !`,
+  ghostGuessedRight: "{name} a deviné le mot des citoyens",
+  ghostGuessLead: "Dernière chance, {name} : écrivez le mot des citoyens pour gagner. Un seul essai !",
+  ghostGuessPlaceholder: "Le mot des citoyens",
+  ghostGuessSubmit: "Valider",
+  ghostGuessWrong: "Raté ! Ce n'est pas « {guess} ».",
   impostorsBluffed: ({ names, count }) => `${names} ${count > 1 ? "ont" : "a"} bluffé jusqu'au bout`,
   impostorsCaught: ({ count }) =>
     count > 1 ? "Les imposteurs ont été démasqués" : "L'imposteur a été démasqué",

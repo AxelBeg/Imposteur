@@ -35,6 +35,8 @@ function Current() {
       return (
         <SettingsScreen
           themeId="general"
+          playerCount={names.length}
+          roleCounts={defaultRoleCounts(names.length)}
           similarity={3}
           onChangeSimilarity={noop}
           showRoles={SHOW_ROLES}

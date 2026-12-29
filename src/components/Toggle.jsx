@@ -1,12 +1,15 @@
 import { useState } from "react";
-import { Switch, Text, TouchableOpacity, View } from "react-native";
+import { Pressable, Text, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { colors } from "../theme/theme";
 import { useStyles } from "../theme/layout";
+import SlideSwitch from "./SlideSwitch";
 
+// Toute la carte bascule l'interrupteur, pas seulement la pastille.
 // alwaysShowInfo : l'explication reste visible sous le libelle, sans bouton (i).
 export default function Toggle({ label, info, value, onValueChange, alwaysShowInfo = false }) {
   const [infoVisible, setInfoVisible] = useState(false);
+  const [pressed, setPressed] = useState(false);
   const { styles, fs } = useStyles(({ wp, hp, fs }) => ({
     card: {
       width: "100%",
@@ -47,7 +50,13 @@ export default function Toggle({ label, info, value, onValueChange, alwaysShowIn
   }));
 
   return (
-    <View style={styles.card}>
+    <Pressable
+      style={styles.card}
+      onPress={() => onValueChange(!value)}
+      onPressIn={() => setPressed(true)}
+      onPressOut={() => setPressed(false)}
+      accessible={false}
+    >
       <View style={styles.row}>
         <View style={styles.labelGroup}>
           <Text style={styles.label}>{label}</Text>
@@ -67,17 +76,15 @@ export default function Toggle({ label, info, value, onValueChange, alwaysShowIn
           ) : null}
         </View>
 
-        <Switch
+        <SlideSwitch
           value={value}
           onValueChange={onValueChange}
-          trackColor={{ false: colors.disabled, true: colors.primary }}
-          thumbColor="#FFFFFF"
-          ios_backgroundColor={colors.disabled}
+          pressed={pressed}
           accessibilityLabel={label}
         />
       </View>
 
       {info && (infoVisible || alwaysShowInfo) ? <Text style={styles.info}>{info}</Text> : null}
-    </View>
+    </Pressable>
   );
 }

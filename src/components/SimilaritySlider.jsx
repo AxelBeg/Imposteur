@@ -1,28 +1,21 @@
 import { Text, TouchableOpacity, View } from "react-native";
-import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { colors } from "../theme/theme";
 import { useStyles } from "../theme/layout";
 import { NUMBER_LOCALES, useI18n } from "../i18n";
 import { getCombinationCount } from "../services/wordSelector";
+import HelpModal from "./HelpModal";
 
 const LEVELS = [1, 2, 3];
-const BAR_HEIGHTS = [10, 16, 22];
+// Ecart entre les deux points, par niveau (negatif : ils se chevauchent).
+const DOT_GAPS = { 1: 20, 2: 3, 3: -10 };
 
-// Jauge a 3 barres : autant de barres pleines que le niveau de proximite.
-function ProximityBars({ level, selected, styles, hp }) {
+// Deux points (les deux mots) d'autant plus rapproches que le niveau est eleve.
+function ProximityDots({ level, selected, styles, fs }) {
+  const backgroundColor = selected ? colors.onPrimary : colors.primary;
   return (
-    <View style={styles.bars} accessible={false}>
-      {BAR_HEIGHTS.map((height, index) => {
-        const filled = index < level;
-        const color = filled
-          ? selected
-            ? colors.onPrimary
-            : colors.primary
-          : selected
-            ? "rgba(36,31,61,0.25)"
-            : "rgba(255,255,255,0.22)";
-        return <View key={height} style={[styles.bar, { height: hp(height), backgroundColor: color }]} />;
-      })}
+    <View style={styles.dots} accessible={false}>
+      <View style={[styles.dot, { backgroundColor }]} />
+      <View style={[styles.dot, styles.dotSecond, { backgroundColor, marginLeft: fs(DOT_GAPS[level]) }]} />
     </View>
   );
 }
@@ -30,7 +23,7 @@ function ProximityBars({ level, selected, styles, hp }) {
 export default function SimilaritySlider({ value, onChange, themeId }) {
   const { t, language } = useI18n();
   const combinationCount = themeId ? getCombinationCount(themeId, value) : null;
-  const { styles, fs, hp } = useStyles(({ wp, hp, fs, shadows }) => ({
+  const { styles, fs } = useStyles(({ wp, hp, fs, shadows }) => ({
     card: {
       width: "100%",
       marginBottom: hp(14),
@@ -40,13 +33,19 @@ export default function SimilaritySlider({ value, onChange, themeId }) {
       borderColor: colors.border,
       borderWidth: 1,
       borderRadius: fs(22),
-      gap: hp(10),
+      gap: hp(12),
     },
     header: {
       paddingHorizontal: wp(4),
-      marginBottom: hp(2),
+    },
+    titleRow: {
+      flexDirection: "row",
+      alignItems: "baseline",
+      justifyContent: "space-between",
+      gap: wp(8),
     },
     title: {
+      flexShrink: 1,
       fontSize: fs(18),
       fontWeight: "800",
       color: colors.textPrimary,
@@ -57,12 +56,19 @@ export default function SimilaritySlider({ value, onChange, themeId }) {
       marginTop: hp(2),
       lineHeight: hp(19),
     },
-    option: {
-      minHeight: hp(56),
+    options: {
       flexDirection: "row",
+      gap: wp(8),
+      // Place du bord en relief de l'option choisie.
+      paddingBottom: hp(4),
+    },
+    option: {
+      flex: 1,
       alignItems: "center",
-      gap: wp(14),
-      paddingHorizontal: wp(14),
+      gap: hp(8),
+      paddingTop: hp(12),
+      paddingBottom: hp(10),
+      paddingHorizontal: wp(2),
       borderRadius: fs(16),
       backgroundColor: colors.surface,
       borderWidth: 1,
@@ -73,19 +79,20 @@ export default function SimilaritySlider({ value, onChange, themeId }) {
       borderColor: colors.primary,
       ...shadows.raised(colors.primaryShadow, 4),
     },
-    bars: {
+    dots: {
       flexDirection: "row",
-      alignItems: "flex-end",
-      gap: wp(3),
-      height: hp(22),
+      alignItems: "center",
     },
-    bar: {
-      width: wp(6),
-      borderRadius: wp(2),
+    dot: {
+      width: fs(18),
+      height: fs(18),
+      borderRadius: fs(9),
+    },
+    dotSecond: {
+      opacity: 0.55,
     },
     optionLabel: {
-      flex: 1,
-      fontSize: fs(16),
+      fontSize: fs(14),
       fontWeight: "700",
       color: colors.textPrimary,
     },
@@ -93,48 +100,52 @@ export default function SimilaritySlider({ value, onChange, themeId }) {
       color: colors.onPrimary,
     },
     combinationCount: {
-      fontSize: fs(13),
+      fontSize: fs(12),
       fontWeight: "600",
       color: colors.textMuted,
-      textAlign: "center",
-      marginTop: hp(2),
     },
   }));
 
   return (
     <View style={styles.card}>
       <View style={styles.header}>
-        <Text style={styles.title}>{t("wordProximity")}</Text>
-        <Text style={styles.subtitle}>{t("similarityLead")}</Text>
+        <View style={styles.titleRow}>
+          <Text style={styles.title}>{t("wordProximity")}</Text>
+        </View>
+        {combinationCount !== null ? (
+            <Text style={styles.combinationCount}>
+              {t("combinations", {
+                count: combinationCount,
+                formatted: combinationCount.toLocaleString(NUMBER_LOCALES[language]),
+              })}
+            </Text>
+          ) : null}
       </View>
 
-      {LEVELS.map((level) => {
-        const selected = level === value;
-        const label = t(`similarityHint_${level}`);
-        return (
-          <TouchableOpacity
-            key={level}
-            style={[styles.option, selected && styles.optionSelected]}
-            onPress={() => onChange(level)}
-            accessibilityRole="radio"
-            accessibilityState={{ selected, checked: selected }}
-            accessibilityLabel={label}
-          >
-            <ProximityBars level={level} selected={selected} styles={styles} hp={hp} />
-            <Text style={[styles.optionLabel, selected && styles.optionLabelSelected]}>{label}</Text>
-            {selected ? <Ionicons name="checkmark" size={fs(22)} color={colors.onPrimary} /> : null}
-          </TouchableOpacity>
-        );
-      })}
-
-      {combinationCount !== null ? (
-        <Text style={styles.combinationCount}>
-          {t("combinations", {
-            count: combinationCount,
-            formatted: combinationCount.toLocaleString(NUMBER_LOCALES[language]),
-          })}
-        </Text>
-      ) : null}
+      <View style={styles.options} accessibilityRole="radiogroup">
+        {LEVELS.map((level) => {
+          const selected = level === value;
+          return (
+            <TouchableOpacity
+              key={level}
+              style={[styles.option, selected && styles.optionSelected]}
+              onPress={() => onChange(level)}
+              accessibilityRole="radio"
+              accessibilityState={{ selected, checked: selected }}
+              accessibilityLabel={t(`similarityHint_${level}`)}
+            >
+              <ProximityDots level={level} selected={selected} styles={styles} fs={fs} />
+              <Text
+                style={[styles.optionLabel, selected && styles.optionLabelSelected]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+              >
+                {t(`similarityShort_${level}`)}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
     </View>
   );
 }

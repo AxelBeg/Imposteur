@@ -1,23 +1,25 @@
 import { useEffect, useRef, useState } from "react";
-import { Image, Modal, Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
-import { RoleBanner, RoleImage, RoleLettering } from "../components/Artwork";
+import { RoleImage } from "../components/Artwork";
 import BackButton from "../components/BackButton";
 import ConfirmModal from "../components/ConfirmModal";
+import EliminationModal from "../components/EliminationModal";
 import FadeIn from "../components/FadeIn";
 import GradientScreen from "../components/GradientScreen";
 import HelpModal from "../components/HelpModal";
 import InfoButton from "../components/InfoButton";
 import PrimaryButton from "../components/PrimaryButton";
 import ScreenTitle from "../components/ScreenTitle";
+import Wiggle, { WIGGLE_ROOM } from "../components/Wiggle";
 import WordPeekModal from "../components/WordPeekModal";
 import { useHardwareBack } from "../hooks/useHardwareBack";
 import { t as translate, useI18n } from "../i18n";
 import { trackGameAbandoned, trackGameFinished } from "../services/analytics";
 import { createSpeakOrder, nextSpeakOrderAfterElimination } from "../services/gameSetup";
+import { isGhostGuessCorrect } from "../services/ghostGuess";
 import { shouldShowHowToPlay } from "../services/howToPlay";
 import {
-  formatRemainingRoles,
   getGameWinner,
   getRole,
   countAliveByRole,
@@ -40,6 +42,9 @@ export default function ReadyScreen({ game, showRoles = true, onReplay, onEditSe
   const [eliminatedPlayers, setEliminatedPlayers] = useState([]);
   const [speakOrder, setSpeakOrder] = useState(() => createSpeakOrder(game.players));
   const [justEliminatedId, setJustEliminatedId] = useState(null);
+  // Derniere chance du fantome elimine : mot rate, ou fantome qui a trouve.
+  const [wrongGuess, setWrongGuess] = useState(null);
+  const [ghostWinnerId, setGhostWinnerId] = useState(null);
   const [voteMode, setVoteMode] = useState(false);
   const [pendingVoteId, setPendingVoteId] = useState(null);
   const [peekId, setPeekId] = useState(null);
@@ -47,10 +52,11 @@ export default function ReadyScreen({ game, showRoles = true, onReplay, onEditSe
   const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
   const [replaying, setReplaying] = useState(false);
   const aliveCounts = countAliveByRole(game.players, eliminatedIds);
-  const winner = getGameWinner(aliveCounts);
-  const remaining = formatRemainingRoles(aliveCounts);
   const justEliminated = game.players.find((player) => player.id === justEliminatedId);
-  const justEliminatedRole = justEliminated ? getRole(justEliminated.roleId) : null;
+  const ghostWinner = game.players.find((player) => player.id === ghostWinnerId);
+  // Le vainqueur n'est connu qu'apres l'essai du fantome elimine.
+  const awaitingGuess = justEliminated?.roleId === "fantome" && wrongGuess === null && !ghostWinner;
+  const winner = ghostWinner ? "ghost_won" : awaitingGuess ? null : getGameWinner(aliveCounts);
   const pendingVote = game.players.find((player) => player.id === pendingVoteId);
   const peekPlayer = game.players.find((player) => player.id === peekId);
   const showWinner = Boolean(winner) && !justEliminated;
@@ -87,7 +93,13 @@ export default function ReadyScreen({ game, showRoles = true, onReplay, onEditSe
     list: {
       flex: 1,
     },
+    // Place pour les lignes qui tremblent en vote : la liste coupe ses bords.
+    playerList: {
+      flex: 1,
+      margin: -WIGGLE_ROOM,
+    },
     listContent: {
+      padding: WIGGLE_ROOM,
       gap: hp(10),
       paddingBottom: hp(12),
     },
@@ -160,7 +172,7 @@ export default function ReadyScreen({ game, showRoles = true, onReplay, onEditSe
       fontWeight: "800",
       letterSpacing: wp(1.5),
       color: colors.textMuted,
-      marginTop: hp(10),
+      marginTop: hp(18),
       marginBottom: hp(2),
     },
     grid: {
@@ -192,8 +204,14 @@ export default function ReadyScreen({ game, showRoles = true, onReplay, onEditSe
       fontWeight: "700",
       color: "#E6E2FF",
     },
-    cellNameEliminated: {
-      textDecorationLine: "line-through",
+    // Fin de partie : les joueurs elimines s'effacent, les survivants ressortent.
+    cellEliminated: {
+      backgroundColor: "transparent",
+      borderStyle: "dashed",
+      borderColor: "rgba(255,255,255,0.28)",
+    },
+    cellFaded: {
+      opacity: 0.55,
     },
     cellRole: {
       fontSize: fs(11),
@@ -221,9 +239,10 @@ export default function ReadyScreen({ game, showRoles = true, onReplay, onEditSe
       alignItems: "center",
       gap: hp(4),
     },
-    mascot: {
-      width: fs(92),
-      height: fs(92),
+    // Un personnage par role gagnant, cote a cote s'il y en a deux.
+    winners: {
+      flexDirection: "row",
+      justifyContent: "center",
     },
     endTitle: {
       fontFamily: fonts.display,
@@ -234,6 +253,10 @@ export default function ReadyScreen({ game, showRoles = true, onReplay, onEditSe
       textAlign: "center",
       textShadowOffset: { width: 0, height: fs(4) },
       textShadowRadius: 0,
+    },
+    endTitleLong: {
+      fontSize: fs(27),
+      lineHeight: fs(31),
     },
     endSubtitle: {
       fontSize: fs(15),
@@ -249,18 +272,15 @@ export default function ReadyScreen({ game, showRoles = true, onReplay, onEditSe
     },
     duelCard: {
       flex: 1,
-      minHeight: hp(140),
+      minHeight: hp(104),
+      paddingVertical: hp(12),
       borderRadius: fs(22),
       backgroundColor: colors.card,
       alignItems: "center",
       justifyContent: "center",
-      gap: hp(8),
-      // Le badge VS mord sur les deux cartes : un mot long ne doit pas passer dessous.
-      paddingHorizontal: fs(20),
+      gap: hp(4),
+      paddingHorizontal: fs(12),
       boxShadow: `0px ${hp(6)}px 0px rgba(0,0,0,0.18)`,
-    },
-    duelCardImpostor: {
-      boxShadow: `0px 0px 0px ${fs(3)}px ${colors.primary}, 0px ${hp(6)}px 0px rgba(0,0,0,0.18)`,
     },
     duelLabel: {
       fontSize: fs(12),
@@ -272,7 +292,7 @@ export default function ReadyScreen({ game, showRoles = true, onReplay, onEditSe
       fontFamily: fonts.display,
       fontSize: fs(25),
       lineHeight: fs(30),
-      paddingTop: fs(4),
+      paddingTop: fs(6),
       color: colors.ink,
       textAlign: "center",
     },
@@ -288,94 +308,11 @@ export default function ReadyScreen({ game, showRoles = true, onReplay, onEditSe
       fontSize: fs(12),
       lineHeight: fs(16),
     },
-    vsWrap: {
-      position: "absolute",
-      left: 0,
-      right: 0,
-      top: 0,
-      bottom: 0,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    vs: {
-      width: fs(46),
-      height: fs(46),
-      borderRadius: fs(23),
-      backgroundColor: colors.primary,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    vsText: {
-      fontFamily: fonts.display,
-      fontSize: fs(16),
-      paddingTop: fs(3),
-      color: colors.onPrimary,
-    },
     ghostLine: {
       marginTop: hp(8),
       fontSize: fs(13),
       color: "#FFE0EA",
       textAlign: "center",
-    },
-    // Fenetre d'elimination
-    overlay: {
-      flex: 1,
-      backgroundColor: "rgba(8, 6, 28, 0.7)",
-      justifyContent: "center",
-      alignItems: "center",
-      paddingHorizontal: page.paddingHorizontal,
-    },
-    eliminationSheet: {
-      width: "100%",
-      backgroundColor: colors.sheet,
-      borderColor: colors.border,
-      borderWidth: 1,
-      borderRadius: fs(24),
-      paddingVertical: hp(24),
-      paddingHorizontal: wp(20),
-      alignItems: "center",
-      ...shadows.card,
-    },
-    eliminationName: {
-      fontFamily: fonts.display,
-      fontSize: fs(30),
-      paddingTop: fs(4),
-      color: colors.textPrimary,
-      textAlign: "center",
-    },
-    // La fenetre a du padding : le bandeau revient jusqu'aux bords.
-    eliminationBanner: {
-      marginTop: -hp(24),
-      marginHorizontal: -wp(20),
-      marginBottom: hp(12),
-    },
-    eliminationRole: {
-      marginTop: hp(2),
-      marginBottom: hp(16),
-    },
-    remainingCard: {
-      width: "100%",
-      backgroundColor: colors.surface,
-      borderRadius: fs(18),
-      paddingVertical: hp(14),
-      paddingHorizontal: wp(14),
-      marginBottom: hp(20),
-    },
-    remainingTitle: {
-      fontSize: fs(13),
-      fontWeight: "700",
-      color: colors.textMuted,
-      marginBottom: hp(6),
-    },
-    remainingLine: {
-      fontSize: fs(16),
-      fontWeight: "800",
-      color: colors.textPrimary,
-    },
-    remainingEmpty: {
-      fontSize: fs(15),
-      fontWeight: "700",
-      color: colors.textSecondary,
     },
   }));
 
@@ -436,7 +373,17 @@ export default function ReadyScreen({ game, showRoles = true, onReplay, onEditSe
       );
     }
     setSpeakOrder((current) => nextSpeakOrderAfterElimination(current, playerId));
+    setWrongGuess(null);
     setJustEliminatedId(playerId);
+  };
+
+  const submitGhostGuess = (guess) => {
+    if (isGhostGuessCorrect(guess, game.wordPair.citoyen)) {
+      setGhostWinnerId(justEliminatedId);
+      setJustEliminatedId(null);
+    } else {
+      setWrongGuess(guess);
+    }
   };
 
   const confirmVote = () => {
@@ -447,6 +394,8 @@ export default function ReadyScreen({ game, showRoles = true, onReplay, onEditSe
   };
 
   const dismissElimination = () => {
+    // La touche retour ne doit pas faire perdre son essai au fantome.
+    if (awaitingGuess) return;
     setJustEliminatedId(null);
   };
 
@@ -458,63 +407,52 @@ export default function ReadyScreen({ game, showRoles = true, onReplay, onEditSe
       sections={[
         { title: t("citizens"), color: colors.roles.citoyen.accent, text: t("citizensHelp") },
         { title: t("impostorsAndGhosts"), color: colors.roles.imposteur.accent, text: t("impostorsHelp") },
+        { title: t("ghosts"), color: colors.roles.fantome.accent, text: t("ghostsHelp") },
       ]}
       onClose={() => setShowHelp(false)}
     />
-  );
-
-  const eliminationModal = (
-    <Modal
-      visible={Boolean(justEliminated && justEliminatedRole)}
-      transparent
-      animationType="fade"
-      onRequestClose={dismissElimination}
-    >
-      <View style={styles.overlay}>
-        <FadeIn from="pop" style={styles.eliminationSheet}>
-          {justEliminatedRole ? (
-            <RoleBanner
-              roleId={justEliminatedRole.id}
-              height={hp(124)}
-              imageSize={fs(180)}
-              radius={fs(23)}
-              style={styles.eliminationBanner}
-            />
-          ) : null}
-          <Text style={styles.eliminationName}>{justEliminated?.name.toUpperCase()}</Text>
-          {justEliminatedRole ? (
-            <RoleLettering
-              roleId={justEliminatedRole.id}
-              height={fs(60)}
-              style={styles.eliminationRole}
-            />
-          ) : null}
-
-          <View style={styles.remainingCard}>
-            <Text style={styles.remainingTitle}>{t("remainingRoles")}</Text>
-            {remaining.length > 0 ? (
-              // Espaces insécables : la ligne ne se coupe qu'après un « · »,
-              // jamais entre un nombre et son rôle.
-              <Text style={styles.remainingLine}>
-                {remaining.map((part) => part.replace(/ /g, "\u00A0")).join("\u00A0· ")}
-              </Text>
-            ) : (
-              <Text style={styles.remainingEmpty}>{t("nobodyLeft")}</Text>
-            )}
-          </View>
-
-          <PrimaryButton label={t("continue")} onPress={dismissElimination} />
-        </FadeIn>
-      </View>
-    </Modal>
   );
 
   if (showWinner) {
     const citizensWon = winner === "citizens_won";
     const impostors = game.players.filter((player) => player.roleId === "imposteur");
     const ghosts = game.players.filter((player) => player.roleId === "fantome");
+    // Les adversaires gagnent par camp ; seuls ceux encore en jeu ont bluffe
+    // jusqu'au bout.
+    const survivors = game.players.filter(
+      (player) => player.roleId !== "citoyen" && !eliminatedIds.includes(player.id)
+    );
+    const impostorsWon = aliveCounts.imposteur > 0;
+    const ghostsWon = aliveCounts.fantome > 0;
+    const winningRoles = citizensWon
+      ? ["citoyen"]
+      : ghostWinner
+        ? ["fantome"]
+        : [impostorsWon && "imposteur", ghostsWon && "fantome"].filter(Boolean);
+    const winnerSize = fs(winningRoles.length > 1 ? 148 : 168);
+    let endTitle;
+    let endSubtitle;
+    if (citizensWon) {
+      endTitle = t("citizensWin");
+      endSubtitle = t("impostorsCaught", { count: impostors.length });
+    } else if (ghostWinner) {
+      endTitle = t("ghostsWin", { count: 1 });
+      endSubtitle = t("ghostGuessedRight", { name: ghostWinner.name });
+    } else {
+      if (impostorsWon && ghostsWon) {
+        endTitle = t("impostorsAndGhostsWin", { impostors: impostors.length, ghosts: ghosts.length });
+      } else if (ghostsWon) {
+        endTitle = t("ghostsWin", { count: ghosts.length });
+      } else {
+        endTitle = t("impostorsWin", { count: impostors.length });
+      }
+      endSubtitle = t("impostorsBluffed", {
+        names: joinNames(survivors.map((player) => player.name)),
+        count: survivors.length,
+      });
+    }
     const sortedPlayers = [...game.players].sort(
-      (a, b) => ROLE_ORDER[a.roleId] - ROLE_ORDER[b.roleId]
+      (a, b) => eliminatedIds.includes(a.id) - eliminatedIds.includes(b.id)
     );
 
     return (
@@ -522,37 +460,39 @@ export default function ReadyScreen({ game, showRoles = true, onReplay, onEditSe
         <View style={styles.endContainer}>
           <ScrollView style={styles.list} showsVerticalScrollIndicator={false}>
             <View style={styles.endHeader}>
-              <FadeIn from="pop">
-                <Image source={require("../../assets/logo_head.png")} style={styles.mascot} resizeMode="contain" />
-              </FadeIn>
+              <View style={styles.winners}>
+                {winningRoles.map((roleId, index) => (
+                  <FadeIn key={roleId} from="pop" delay={index * 100}>
+                    <RoleImage roleId={roleId} size={winnerSize} />
+                  </FadeIn>
+                ))}
+              </View>
               <FadeIn from="pop" delay={120} style={{ width: "100%" }}>
                 <Text
                   style={[
                     styles.endTitle,
+                    endTitle.length > 20 && styles.endTitleLong,
                     { textShadowColor: citizensWon ? "#1B2A6B" : "#5E0F33" },
                   ]}
                   accessibilityRole="header"
                 >
-                  {(citizensWon
-                    ? t("citizensWin")
-                    : t("impostorsWin", { count: impostors.length })
-                  ).toUpperCase()}
+                  {endTitle.toUpperCase().replace(" !", "\u00A0!")}
                 </Text>
               </FadeIn>
               <FadeIn delay={250}>
                 <Text style={styles.endSubtitle}>
-                  {citizensWon
-                    ? t("impostorsCaught", { count: impostors.length })
-                    : t("impostorsBluffed", {
-                        names: joinNames(impostors.map((player) => player.name)),
-                        count: impostors.length,
-                      })}
+                  {endSubtitle}
                 </Text>
               </FadeIn>
             </View>
 
             <View style={styles.duel}>
-              <FadeIn from="left" distance={70} delay={350} style={styles.duelCard}>
+              <FadeIn
+                from="left"
+                distance={70}
+                delay={350}
+                style={[styles.duelCard, winningRoles.includes("citoyen")]}
+              >
                 <Text style={[styles.duelLabel, { color: colors.roles.citoyen.solid }]}>
                   {t("wordsCitizens")}
                 </Text>
@@ -564,7 +504,7 @@ export default function ReadyScreen({ game, showRoles = true, onReplay, onEditSe
                 from="right"
                 distance={70}
                 delay={350}
-                style={[styles.duelCard, styles.duelCardImpostor]}
+                style={[styles.duelCard, winningRoles.includes("imposteur")]}
               >
                 <Text style={[styles.duelLabel, { color: colors.roles.imposteur.solid }]}>
                   {t("wordsImpostors", { count: impostors.length })}
@@ -573,23 +513,7 @@ export default function ReadyScreen({ game, showRoles = true, onReplay, onEditSe
                   {capitalizeWord(game.wordPair.imposteur).toUpperCase()}
                 </Text>
               </FadeIn>
-              <View style={styles.vsWrap} pointerEvents="none">
-                <FadeIn from="pop" delay={750} style={styles.vs}>
-                  <Text style={styles.vsText}>VS</Text>
-                </FadeIn>
-              </View>
             </View>
-
-            {ghosts.length > 0 ? (
-              <FadeIn delay={900}>
-                <Text style={styles.ghostLine}>
-                  {t("ghostNoWord", {
-                    names: joinNames(ghosts.map((player) => player.name)),
-                    count: ghosts.length,
-                  })}
-                </Text>
-              </FadeIn>
-            ) : null}
 
             <FadeIn delay={950}>
               <Text style={[styles.sectionTitle, { color: "#FFD3E0" }]}>
@@ -599,27 +523,40 @@ export default function ReadyScreen({ game, showRoles = true, onReplay, onEditSe
             <View style={[styles.grid, { marginTop: 8 }]}>
               {sortedPlayers.map((player, index) => {
                 const role = getRole(player.roleId);
-                const isImpostor = player.roleId === "imposteur";
+                const eliminated = eliminatedIds.includes(player.id);
                 return (
                   <FadeIn
                     key={player.id}
                     delay={1000 + Math.min(index, 10) * 50}
                     style={[
                       styles.cell,
-                      isImpostor
-                        ? { backgroundColor: colors.primary, borderColor: colors.primary }
-                        : { backgroundColor: colors.surface, borderColor: colors.border },
+                      { backgroundColor: role.colors.background, borderColor: role.colors.border },
+                      eliminated && styles.cellEliminated,
                     ]}
+                    accessible
+                    accessibilityLabel={
+                      eliminated
+                        ? t("eliminatedA11y", { name: player.name, role: role.label })
+                        : `${player.name}, ${role.label}`
+                    }
                   >
-                    <RoleImage roleId={player.roleId} size={fs(46)} style={styles.cellImage} />
-                    <View style={styles.cellCopy}>
+                    <RoleImage
+                      roleId={player.roleId}
+                      size={fs(46)}
+                      style={[styles.cellImage, eliminated && styles.cellFaded]}
+                    />
+                    <View style={[styles.cellCopy, eliminated && styles.cellFaded]}>
                       <Text
-                        style={[styles.cellName, { color: isImpostor ? colors.ink : colors.textPrimary }]}
+                        style={[
+                          styles.cellName,
+                          { color: colors.textPrimary },
+                          eliminated
+                        ]}
                         numberOfLines={1}
                       >
                         {player.name}
                       </Text>
-                      <Text style={[styles.cellRole, { color: isImpostor ? "#7A1515" : role.colors.accent }]}>
+                      <Text style={[styles.cellRole, { color: role.colors.accent }]}>
                         {role.label}
                       </Text>
                     </View>
@@ -652,7 +589,7 @@ export default function ReadyScreen({ game, showRoles = true, onReplay, onEditSe
         />
 
         <ScrollView
-          style={styles.list}
+          style={styles.playerList}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
         >
@@ -680,19 +617,21 @@ export default function ReadyScreen({ game, showRoles = true, onReplay, onEditSe
               <FadeIn key={player.id} from="left" distance={40} delay={120 + Math.min(index, 10) * 70}>
                 {voteMode ? (
                   // En vote, toute la ligne sert a designer le joueur.
-                  <Pressable
-                    onPress={() => setPendingVoteId(player.id)}
-                    accessibilityRole="button"
-                    accessibilityLabel={t("eliminateConfirm", { name: player.name })}
-                    style={({ pressed }) => [
-                      styles.playerRow,
-                      styles.playerRowVote,
-                      pressed && styles.playerRowPressed,
-                    ]}
-                  >
-                    {number}
-                    {nameText}
-                  </Pressable>
+                  <Wiggle index={index}>
+                    <Pressable
+                      onPress={() => setPendingVoteId(player.id)}
+                      accessibilityRole="button"
+                      accessibilityLabel={t("eliminateConfirm", { name: player.name })}
+                      style={({ pressed }) => [
+                        styles.playerRow,
+                        styles.playerRowVote,
+                        pressed && styles.playerRowPressed,
+                      ]}
+                    >
+                      {number}
+                      {nameText}
+                    </Pressable>
+                  </Wiggle>
                 ) : (
                   // Hors vote, seul l'oeil est actif : revoir son mot.
                   <View style={styles.playerRow}>
@@ -736,7 +675,7 @@ export default function ReadyScreen({ game, showRoles = true, onReplay, onEditSe
                     >
                       <RoleImage roleId={player.roleId} size={fs(46)} style={styles.cellImage} />
                       <View style={styles.cellCopy}>
-                        <Text style={[styles.cellName, styles.cellNameEliminated]} numberOfLines={1}>
+                        <Text style={[styles.cellName]} numberOfLines={1}>
                           {player.name}
                         </Text>
                         <Text style={[styles.cellRole, { color: role.colors.accent }]}>{role.label}</Text>
@@ -760,14 +699,15 @@ export default function ReadyScreen({ game, showRoles = true, onReplay, onEditSe
 
         {helpModal}
 
-        <ConfirmModal
-          visible={Boolean(pendingVote)}
-          title={pendingVote ? t("eliminateConfirm", { name: pendingVote.name }) : ""}
-          confirmLabel={t("eliminate")}
-          highlightConfirm
-          confirmVariant="danger"
+        <EliminationModal
+          player={pendingVote ?? justEliminated}
+          eliminated={Boolean(justEliminated)}
+          awaitingGuess={awaitingGuess}
+          wrongGuess={wrongGuess}
           onConfirm={confirmVote}
           onCancel={() => setPendingVoteId(null)}
+          onGuess={submitGhostGuess}
+          onContinue={dismissElimination}
         />
 
         <ConfirmModal
@@ -777,8 +717,6 @@ export default function ReadyScreen({ game, showRoles = true, onReplay, onEditSe
           onConfirm={leave}
           onCancel={() => setShowLeaveConfirm(false)}
         />
-
-        {eliminationModal}
 
         <WordPeekModal player={peekPlayer} showRoles={showRoles} onClose={() => setPeekId(null)} />
       </View>

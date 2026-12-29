@@ -56,6 +56,23 @@ export function RoleImage({ roleId, size, style }) {
   );
 }
 
+// Personnage dans un medaillon a la couleur du role. Le buste est pose sur le
+// bord du bas, qui cache sa coupe : le medaillon peut etre centre dans une carte.
+export function RolePortrait({ roleId, size, style }) {
+  const { banner, border } = getRole(roleId).colors;
+  return (
+    <View
+      style={[
+        localStyles.portrait,
+        { width: size, height: size, borderRadius: size / 2, borderColor: border, backgroundColor: banner },
+        style,
+      ]}
+    >
+      <RoleImage roleId={roleId} size={size * 0.9} />
+    </View>
+  );
+}
+
 export function ThemeImage({ themeId, size, style }) {
   const source = THEME_IMAGES[themeId];
   if (!source) return null;
@@ -98,8 +115,8 @@ export function TitleArt({ scale, titleStyle }) {
   return (
     <View style={{ width, alignItems: "center" }}>
       <View style={{ width, height: 172 * scale, marginBottom: -TITLE_CUT * ratio }}>
-        <RoleImage roleId="citoyen" size={side} style={[localStyles.titleRole, { left: 8 * scale }]} />
         <RoleImage roleId="fantome" size={side} style={[localStyles.titleRole, { right: 8 * scale }]} />
+        <RoleImage roleId="citoyen" size={side} style={[localStyles.titleRole, { left: 8 * scale }]} />
         <RoleImage
           roleId="imposteur"
           size={middle}
@@ -118,38 +135,14 @@ export function TitleArt({ scale, titleStyle }) {
   );
 }
 
-// Bandeau a la couleur du role, en haut d'une carte. Le personnage est pose
-// sur le bord du bas et depasse en haut s'il est plus grand que le bandeau :
-// la carte ne doit donc pas couper ce qui deborde.
-export function RoleBanner({ roleId, height, imageSize, radius, style }) {
-  return (
-    <View
-      style={[
-        localStyles.banner,
-        {
-          height,
-          borderTopLeftRadius: radius,
-          borderTopRightRadius: radius,
-          backgroundColor: getRole(roleId).colors.banner,
-        },
-        style,
-      ]}
-    >
-      <RoleImage roleId={roleId} size={imageSize} style={localStyles.bannerImage} />
-    </View>
-  );
-}
-
 const localStyles = StyleSheet.create({
-  banner: {
-    alignSelf: "stretch",
+  portrait: {
     alignItems: "center",
+    justifyContent: "flex-end",
+    borderWidth: 2,
+    overflow: "hidden",
   },
   titleRole: {
-    position: "absolute",
-    bottom: 0,
-  },
-  bannerImage: {
     position: "absolute",
     bottom: 0,
   },

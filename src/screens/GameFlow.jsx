@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import FadeIn from "../components/FadeIn";
-import { trackGameStarted, trackScreen } from "../services/analytics";
+import { trackGameStarted } from "../services/analytics";
 import { createGame } from "../services/gameSetup";
 import { defaultRoleCounts } from "../services/roles";
 import { useThemeAccess } from "../services/ThemeAccessContext";
@@ -32,15 +32,11 @@ export default function GameFlow() {
   const [similarity, setSimilarity] = useState(MAX_SIMILARITY);
   // Quand c'est desactive, chaque joueur voit seulement son mot : impossible
   // de savoir si on est imposteur ou citoyen.
-  const [showRoles, setShowRoles] = useState(true);
+  const [showRoles, setShowRoles] = useState(false);
 
   const [game, setGame] = useState(null);
   const [revealIndex, setRevealIndex] = useState(0);
   const [revealed, setRevealed] = useState(false);
-
-  useEffect(() => {
-    trackScreen(screen);
-  }, [screen]);
 
   const addPlayer = (name) => {
     const trimmed = name.trim();
@@ -87,16 +83,10 @@ export default function GameFlow() {
       startedAt: Date.now(),
       isReplay: Boolean(isReplay),
       showRoles,
-    };
-    trackGameStarted({
-      themeId,
-      playerCount: players.length,
       roleCounts,
-      similarity,
-      showRoles,
-      isReplay,
       purchased: isPurchased(themeId),
-    });
+    };
+    trackGameStarted(session);
     setGame(session);
     setRevealIndex(0);
     setRevealed(false);

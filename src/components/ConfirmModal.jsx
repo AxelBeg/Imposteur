@@ -4,8 +4,8 @@ import { colors } from "../theme/theme";
 import { useStyles } from "../theme/layout";
 import PrimaryButton from "./PrimaryButton";
 
-// Fenetre de confirmation. Par defaut le bouton mis en avant est « Annuler »
-// (action sure) ; highlightConfirm met en avant la confirmation.
+// Fenetre de confirmation. Le bouton mis en avant est « Annuler »
+// (action sure).
 export default function ConfirmModal({
   visible,
   title,
@@ -14,8 +14,6 @@ export default function ConfirmModal({
   cancelLabel,
   onConfirm,
   onCancel,
-  highlightConfirm = false,
-  confirmVariant = "primary",
 }) {
   const { t } = useI18n();
   const { styles } = useStyles(({ wp, hp, fs, shadows, page }) => ({
@@ -69,17 +67,8 @@ export default function ConfirmModal({
           <Text style={styles.title}>{title}</Text>
           {message ? <Text style={styles.message}>{message}</Text> : null}
           <View style={styles.actions}>
-            {highlightConfirm ? (
-              <>
-                <PrimaryButton label={confirm} variant={confirmVariant} onPress={onConfirm} />
-                <PrimaryButton label={cancel} variant="ghost" onPress={onCancel} />
-              </>
-            ) : (
-              <>
-                <PrimaryButton label={cancel} onPress={onCancel} />
-                <PrimaryButton label={confirm} variant="ghost" onPress={onConfirm} />
-              </>
-            )}
+            <PrimaryButton label={cancel} onPress={onCancel} />
+            <PrimaryButton label={confirm} variant="ghost" onPress={onConfirm} />
           </View>
         </View>
       </View>

@@ -10,9 +10,19 @@ export const POSTHOG_API_KEY =
 export const POSTHOG_HOST =
   process.env.EXPO_PUBLIC_POSTHOG_HOST ?? "https://eu.i.posthog.com";
 
+// Evenements automatiques sans interet : PostHog les active en bloc avec les
+// installations, on les jette donc avant l'envoi.
+const IGNORED_EVENTS = new Set([
+  "Application Opened",
+  "Application Became Active",
+  "Application Backgrounded",
+]);
+
 export const posthog = new PostHog(POSTHOG_API_KEY, {
   host: POSTHOG_HOST,
+  // Necessaire pour Application Installed / Updated ; le reste est filtre.
   captureAppLifecycleEvents: true,
+  before_send: (event) => (event && IGNORED_EVENTS.has(event.event) ? null : event),
   enableSessionReplay: false,
   errorTracking: {
     autocapture: { uncaughtExceptions: true, unhandledRejections: true },
@@ -29,16 +39,6 @@ onLanguageChange((language) => {
   posthog.register({ language });
 });
 
-const SCREEN_NAMES = {
-  menu: "Menu",
-  roles: "Roles",
-  themes: "Themes",
-  settings: "Settings",
-  reveal: "Reveal",
-  ready: "Play",
-  test: "Test",
-};
-
 export function elapsedSeconds(startedAt) {
   if (!startedAt) return undefined;
   return Math.max(0, Math.round((Date.now() - startedAt) / 1000));
@@ -49,18 +49,13 @@ export function themeAccess(themeId, purchased) {
   return purchased ? "purchased" : "ad";
 }
 
-export function gameProperties({
-  themeId,
-  playerCount,
-  roleCounts,
-  similarity,
-  showRoles,
-  isReplay,
-  purchased,
-}) {
+// Parametres de la partie, identiques sur game_started, game_finished et
+// game_abandoned pour pouvoir filtrer les trois de la meme facon.
+export function gameProperties(game) {
+  const { themeId, players, roleCounts, similarity, showRoles, isReplay, purchased } = game;
   return {
     theme_id: themeId,
-    player_count: playerCount,
+    player_count: players.length,
     imposteur_count: roleCounts?.imposteur || 0,
     citoyen_count: roleCounts?.citoyen || 0,
     fantome_count: roleCounts?.fantome || 0,
@@ -81,27 +76,17 @@ export function purchaseProperties(productId) {
   };
 }
 
-export function trackScreen(screen) {
-  posthog.screen(SCREEN_NAMES[screen] ?? screen);
-}
-
-export function trackGameStarted(properties) {
-  const props = gameProperties(properties);
+export function trackGameStarted(game) {
   posthog.capture("game_started", {
-    ...props,
-    $set: { last_theme_id: props.theme_id },
+    ...gameProperties(game),
+    $set: { last_theme_id: game.themeId },
   });
 }
 
 export function trackGameFinished({ winner, game, eliminatedCount }) {
   posthog.capture("game_finished", {
+    ...gameProperties(game),
     winner,
-    theme_id: game.themeId,
-    player_count: game.players.length,
-    similarity: game.similarity,
-    similarity_label: SIMILARITY_LABELS[game.similarity] ?? String(game.similarity),
-    hidden_roles: !game.showRoles,
-    is_replay: Boolean(game.isReplay),
     eliminated_count: eliminatedCount,
     duration_seconds: elapsedSeconds(game.startedAt),
   });
@@ -109,11 +94,8 @@ export function trackGameFinished({ winner, game, eliminatedCount }) {
 
 export function trackGameAbandoned({ screen, game, extra }) {
   posthog.capture("game_abandoned", {
+    ...gameProperties(game),
     screen,
-    theme_id: game.themeId,
-    player_count: game.players.length,
-    similarity: game.similarity,
-    is_replay: Boolean(game.isReplay),
     duration_seconds: elapsedSeconds(game.startedAt),
     ...extra,
   });

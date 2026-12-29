@@ -9,7 +9,7 @@ import PrimaryButton from "../components/PrimaryButton";
 import RoleCounter from "../components/RoleCounter";
 import ScreenTitle from "../components/ScreenTitle";
 import { useI18n } from "../i18n";
-import { isRoleCompositionValid, ROLES, totalRoleCount } from "../services/roles";
+import { isRoleCompositionValid, MIN_ROLE_COUNTS, ROLES, totalRoleCount } from "../services/roles";
 import { colors } from "../theme/theme";
 import { useStyles } from "../theme/layout";
 
@@ -25,6 +25,8 @@ export default function RolesScreen({
   const [showHelp, setShowHelp] = useState(false);
   const total = totalRoleCount(roleCounts);
   const isValid = isRoleCompositionValid(roleCounts, playerCount);
+  // Le compte est bon mais la repartition ne permet pas de jouer : dire pourquoi.
+  const missingRoles = total === playerCount && !isValid;
   const { styles } = useStyles(({ hp, fs, page }) => ({
     container: {
       flex: 1,
@@ -82,7 +84,9 @@ export default function RolesScreen({
 
         <FadeIn from="right" delay={300}>
           <Text style={[styles.total, isValid ? styles.totalValid : styles.totalInvalid]}>
-            {t("playersAssigned", { total, count: playerCount })}
+            {missingRoles
+              ? t("rolesMinimum", MIN_ROLE_COUNTS)
+              : t("playersAssigned", { total, count: playerCount })}
           </Text>
         </FadeIn>
 
@@ -96,8 +100,6 @@ export default function RolesScreen({
           lead={t("rolesHelpLead")}
           sections={["citoyen", "imposteur", "fantome"].map((roleId) => ({
             roleId,
-            title: t(`role_${roleId}`),
-            color: colors.roles[roleId].accent,
             text: t(`roleHelp_${roleId}`),
           }))}
           onClose={() => setShowHelp(false)}
