@@ -3,7 +3,6 @@ import {
   Animated,
   FlatList,
   Keyboard,
-  Linking,
   TouchableOpacity,
   Text,
   TextInput,
@@ -11,11 +10,11 @@ import {
 } from "react-native";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { TitleArt } from "../components/Artwork";
+import AppSettingsModal from "../components/AppSettingsModal";
 import FadeIn from "../components/FadeIn";
 import GradientScreen from "../components/GradientScreen";
 import PrimaryButton from "../components/PrimaryButton";
 import { useI18n } from "../i18n";
-import { PRIVACY_POLICY_URL } from "../services/legal";
 import { MIN_PLAYERS } from "../services/roles";
 import { colors, fonts } from "../theme/theme";
 import { useStyles } from "../theme/layout";
@@ -56,7 +55,8 @@ export default function MenuScreen({
   onNext,
   onOpenTest,
 }) {
-  const { t, language, setLanguage } = useI18n();
+  const { t } = useI18n();
+  const [showSettings, setShowSettings] = useState(false);
   const canAdd = players.length < maxPlayers;
   const enoughPlayers = players.length >= MIN_PLAYERS;
   const [newPlayer, setNewPlayer] = useState("");
@@ -72,25 +72,17 @@ export default function MenuScreen({
       paddingHorizontal: page.paddingHorizontal,
       paddingTop: hp(12),
     },
-    languageButton: {
+    settingsButton: {
       position: "absolute",
-      right: page.paddingHorizontal,
-      top: hp(12),
-      flexDirection: "row",
+      right: wp(20),
+      top: hp(10),
+      width: fs(44),
+      height: fs(44),
+      borderRadius: fs(22),
+      backgroundColor: colors.surfaceStrong,
       alignItems: "center",
-      gap: wp(6),
-      height: fs(40),
-      paddingHorizontal: wp(14),
-      borderRadius: fs(20),
-      backgroundColor: colors.surface,
-      borderColor: colors.border,
-      borderWidth: 1,
+      justifyContent: "center",
       zIndex: 1,
-    },
-    languageText: {
-      fontSize: fs(14),
-      fontWeight: "800",
-      color: colors.textPrimary,
     },
     hero: {
       alignItems: "center",
@@ -218,14 +210,6 @@ export default function MenuScreen({
       fontWeight: "700",
       textAlign: "center",
     },
-    privacyLink: {
-      paddingTop: hp(4),
-    },
-    privacyLinkText: {
-      color: colors.textMuted,
-      fontSize: fs(13),
-      textDecorationLine: "underline",
-    },
     testButton: {
       paddingVertical: hp(6),
       paddingHorizontal: wp(16),
@@ -261,6 +245,11 @@ export default function MenuScreen({
     Keyboard.dismiss();
   };
 
+  const openSettings = () => {
+    dismissKeyboard();
+    setShowSettings(true);
+  };
+
   const addPlayer = () => {
     if (newPlayer.trim() === "" || !canAdd) return;
     setShowPlayerCountError(false);
@@ -276,14 +265,13 @@ export default function MenuScreen({
     <GradientScreen variant="home">
       <TouchableOpacity style={styles.container} onPress={dismissKeyboard} activeOpacity={1}>
         <TouchableOpacity
-          style={styles.languageButton}
-          onPress={() => setLanguage(language === "fr" ? "en" : "fr")}
+          style={styles.settingsButton}
+          onPress={openSettings}
           hitSlop={8}
           accessibilityRole="button"
-          accessibilityLabel={t("languageA11y")}
+          accessibilityLabel={t("appSettings")}
         >
-          <Ionicons name="globe-outline" size={fs(18)} color={colors.textPrimary} />
-          <Text style={styles.languageText}>{language.toUpperCase()}</Text>
+          <Ionicons name="settings-outline" size={fs(24)} color={colors.textPrimary} />
         </TouchableOpacity>
 
         <View style={styles.hero}>
@@ -364,15 +352,6 @@ export default function MenuScreen({
 
           <PrimaryButton label={t("next")} onPress={goNext} />
 
-          <TouchableOpacity
-            style={styles.privacyLink}
-            onPress={() => Linking.openURL(PRIVACY_POLICY_URL).catch(() => {})}
-            hitSlop={8}
-            accessibilityRole="link"
-          >
-            <Text style={styles.privacyLinkText}>{t("privacyPolicy")}</Text>
-          </TouchableOpacity>
-
           {__DEV__ && onOpenTest ? (
             <TouchableOpacity style={styles.testButton} onPress={goToTest}>
               <Text style={styles.testButtonText}>{t("devTestMode")}</Text>
@@ -380,6 +359,8 @@ export default function MenuScreen({
           ) : null}
         </FadeIn>
       </TouchableOpacity>
+
+      <AppSettingsModal visible={showSettings} onClose={() => setShowSettings(false)} />
     </GradientScreen>
   );
 }

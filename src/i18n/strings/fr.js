@@ -9,7 +9,9 @@ export default {
   next: "Suivant",
   privacyPolicy: "Politique de confidentialité",
   devTestMode: "Mode test (dev)",
-  languageA11y: "Langue : français. Passer en anglais",
+  appSettings: "Paramètres",
+  language: "Langue",
+  contactUs: "Nous contacter",
   defaultPlayerName: "Joueur {n}",
 
   // Rôles

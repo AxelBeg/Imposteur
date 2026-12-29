@@ -8,7 +8,9 @@ export default {
   next: "Next",
   privacyPolicy: "Privacy policy",
   devTestMode: "Test mode (dev)",
-  languageA11y: "Language: English. Switch to French",
+  appSettings: "Options",
+  language: "Language",
+  contactUs: "Contact us",
   defaultPlayerName: "Player {n}",
 
   // Roles
