@@ -6,6 +6,7 @@ export default {
   maxPlayersReached: "Maximum number of players reached ({max})",
   minPlayersError: "Add at least three players to start",
   next: "Next",
+  privacyPolicy: "Privacy policy",
   devTestMode: "Test mode (dev)",
   languageA11y: "Language: English. Switch to French",
   defaultPlayerName: "Player {n}",

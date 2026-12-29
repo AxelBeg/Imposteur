@@ -218,6 +218,14 @@ export default function MenuScreen({
       fontWeight: "700",
       textAlign: "center",
     },
+    privacyLink: {
+      paddingTop: hp(4),
+    },
+    privacyLinkText: {
+      color: colors.textMuted,
+      fontSize: fs(13),
+      textDecorationLine: "underline",
+    },
     testButton: {
       paddingVertical: hp(6),
       paddingHorizontal: wp(16),
@@ -355,6 +363,15 @@ export default function MenuScreen({
           )}
 
           <PrimaryButton label={t("next")} onPress={goNext} />
+
+          <TouchableOpacity
+            style={styles.privacyLink}
+            onPress={() => Linking.openURL(PRIVACY_POLICY_URL).catch(() => {})}
+            hitSlop={8}
+            accessibilityRole="link"
+          >
+            <Text style={styles.privacyLinkText}>{t("privacyPolicy")}</Text>
+          </TouchableOpacity>
 
           {__DEV__ && onOpenTest ? (
             <TouchableOpacity style={styles.testButton} onPress={goToTest}>
