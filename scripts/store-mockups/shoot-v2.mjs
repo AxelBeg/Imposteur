@@ -8,10 +8,10 @@ import { serve } from './serve.mjs';
 
 const W = 428;
 const H = 926;
-const PORT = 8942;
+const PORT = Number(process.env.PORT ?? 8942);
 const TEXT = {
-  fr: { eliminate: 'Éliminer', continue: 'Continuer' },
-  en: { eliminate: 'Eliminate', continue: 'Continue' },
+  fr: { vote: 'Passer au vote', eliminate: 'Éliminer', continue: 'Continuer', guess: 'Valider' },
+  en: { vote: 'Go to the vote', eliminate: 'Eliminate', continue: 'Continue', guess: 'Submit' },
 };
 
 // nom -> parametres d'URL (voir src/demo.js)
@@ -34,7 +34,7 @@ const SHOTS = {
 };
 
 // Captures de la partie en cours qui ne rejouent pas les eliminations de
-// demo.js : debut de partie, et elimination de Chloe / Ava (fenetre ouverte).
+// demo.js : debut de partie, et elimination de Chloe / Ava (role revele).
 const CUSTOM = {
   'playing-start': { fr: [], en: [] },
   vote: { fr: ['Chloé'], en: ['Ava'] },
@@ -80,37 +80,31 @@ const STATUS = (color) => {
   else add();
 };
 
-async function centerOf(page, text, row) {
-  const box = await page.evaluate(
-    (text, row) => {
-      const leaf = (t) =>
-        [...document.querySelectorAll('div')].filter((d) => d.textContent === t && ![...d.children].some((c) => c.textContent === t));
-      let candidates = leaf(text);
-      if (row) {
-        const rowEl = leaf(row)[0];
-        const y = rowEl.getBoundingClientRect().top + rowEl.getBoundingClientRect().height / 2;
-        candidates = candidates.sort((a, b) => {
-          const ya = a.getBoundingClientRect();
-          const yb = b.getBoundingClientRect();
-          return Math.abs(ya.top + ya.height / 2 - y) - Math.abs(yb.top + yb.height / 2 - y);
-        });
-      }
-      const el = candidates[0];
-      if (!el) return null;
-      const r = el.getBoundingClientRect();
-      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-    },
-    text,
-    row,
-  );
+// Appuie sur le dernier element affiche (donc au premier plan) qui porte `text`.
+async function click(page, text) {
+  const box = await page.evaluate((text) => {
+    const found = [...document.querySelectorAll('div')].filter(
+      (d) => d.textContent === text && ![...d.children].some((c) => c.textContent === text) && d.getClientRects().length,
+    );
+    const r = found.at(-1)?.getBoundingClientRect();
+    return r && { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }, text);
   if (!box) throw new Error(`introuvable : ${text}`);
-  return box;
+  await page.mouse.click(box.x, box.y);
+  await new Promise((r) => setTimeout(r, 700));
 }
 
-async function click(page, text, row) {
-  const { x, y } = await centerOf(page, text, row);
-  await page.mouse.click(x, y);
-  await new Promise((r) => setTimeout(r, 450));
+// Vote contre un joueur, jusqu'a la revelation de son role. Un fantome a droit
+// a un essai : il se trompe.
+async function eliminate(page, lang, name) {
+  await click(page, TEXT[lang].vote);
+  await click(page, name);
+  await click(page, TEXT[lang].eliminate);
+  const input = await page.$('input');
+  if (input) {
+    await input.type('???');
+    await click(page, TEXT[lang].guess);
+  }
 }
 
 const only = process.argv[2];
@@ -122,7 +116,7 @@ const browser = await puppeteer.launch({
 mkdirSync('build/screens-v2', { recursive: true });
 for (const lang of ['fr', 'en']) {
   for (const [name, query] of Object.entries(SHOTS)) {
-    if (only && !`${lang}-${name}`.includes(only)) continue;
+    if (only && !new RegExp(only).test(`${lang}-${name}`)) continue;
     const page = await browser.newPage();
     page.on('pageerror', (e) => console.log('ERR', lang, name, e.message));
     await page.setViewport({ width: W, height: H, deviceScaleFactor: 3 });
@@ -135,7 +129,7 @@ for (const lang of ['fr', 'en']) {
       W,
       H,
     );
-    await page.evaluateOnNewDocument(STATUS, '#1E1B33');
+    await page.evaluateOnNewDocument(STATUS, '#FFFFFF');
     if (CUSTOM[name]) {
       await page.evaluateOnNewDocument((draws) => {
         const random = Math.random;
@@ -149,12 +143,13 @@ for (const lang of ['fr', 'en']) {
 
     const screen = new URLSearchParams(query).get('screen');
     if (CUSTOM[name]) {
-      for (const n of CUSTOM[name][lang]) await click(page, TEXT[lang].eliminate, n);
+      for (const n of CUSTOM[name][lang]) await eliminate(page, lang, n);
       await new Promise((r) => setTimeout(r, 800));
     } else if (screen === 'playing' || screen === 'end') {
       const eliminated = await page.evaluate(() => window.__ELIMINATIONS);
-      for (const n of eliminated[screen]) {
-        await click(page, TEXT[lang].eliminate, n);
+      // La partie s'arrete quand il ne reste qu'un citoyen.
+      for (const n of eliminated[screen].slice(0, 4)) {
+        await eliminate(page, lang, n);
         await click(page, TEXT[lang].continue);
       }
       await new Promise((r) => setTimeout(r, 600));

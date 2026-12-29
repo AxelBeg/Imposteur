@@ -30,11 +30,11 @@ function Current() {
         />
       );
     case 'themes':
-      return <ThemesScreen themeId="general" onSelectTheme={noop} onNext={noop} onBack={noop} />;
+      return <ThemesScreen themeIds={["general"]} onChangeThemes={noop} onNext={noop} onBack={noop} />;
     case 'settings':
       return (
         <SettingsScreen
-          themeId="general"
+          themeIds={["general"]}
           playerCount={names.length}
           roleCounts={defaultRoleCounts(names.length)}
           similarity={3}

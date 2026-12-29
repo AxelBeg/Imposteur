@@ -71,6 +71,14 @@ export function totalRoleCount(roleCounts) {
   return ROLES.reduce((sum, role) => sum + (roleCounts[role.id] || 0), 0);
 }
 
+// Nombre maximum de joueurs pour un role : imposteurs et fantomes reunis ne
+// depassent pas la moitie des joueurs.
+export function maxRoleCount(roleId, roleCounts, playerCount) {
+  if (roleId === "citoyen") return playerCount;
+  const otherId = roleId === "imposteur" ? "fantome" : "imposteur";
+  return Math.floor(playerCount / 2) - (roleCounts[otherId] || 0);
+}
+
 export function isRoleCompositionValid(roleCounts, playerCount) {
   const total = totalRoleCount(roleCounts);
   if (total !== playerCount) return false;

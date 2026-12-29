@@ -43,6 +43,9 @@ export default function PrimaryButton({
     link: {
       minHeight: hp(44),
     },
+    linkDisabled: {
+      opacity: 0.5,
+    },
     disabled: {
       backgroundColor: colors.disabled,
       boxShadow: "none",
@@ -77,7 +80,7 @@ export default function PrimaryButton({
   return (
     <Animated.View style={[{ width: "100%", transform: [{ scale }] }, style]}>
       <Pressable
-        style={[styles.base, styles[variant], disabled && styles.disabled]}
+        style={[styles.base, styles[variant], disabled && (variant === "link" ? styles.linkDisabled : styles.disabled)]}
         onPress={onPress}
         onPressIn={() => press(0.96)}
         onPressOut={() => press(1)}

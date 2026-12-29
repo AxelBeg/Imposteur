@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { View } from "react-native";
 import BackButton from "../components/BackButton";
 import FadeIn from "../components/FadeIn";
@@ -14,14 +14,28 @@ import { useI18n } from "../i18n";
 import { colors } from "../theme/theme";
 import { useStyles } from "../theme/layout";
 
-export default function ThemesScreen({ themeId, onSelectTheme, onNext, onBack }) {
+export default function ThemesScreen({ themeIds, onChangeThemes, onNext, onBack }) {
   const { t } = useI18n();
   const [showHelp, setShowHelp] = useState(false);
   const { isUnlocked, freeThemeId } = useThemeAccess();
 
   useEffect(() => {
-    if (!isUnlocked(themeId)) onSelectTheme(freeThemeId);
-  }, [themeId, isUnlocked, freeThemeId, onSelectTheme]);
+    if (themeIds.every(isUnlocked)) return;
+    const unlocked = themeIds.filter(isUnlocked);
+    onChangeThemes(unlocked.length > 0 ? unlocked : [freeThemeId]);
+  }, [themeIds, isUnlocked, freeThemeId, onChangeThemes]);
+
+  const addTheme = useCallback(
+    (id) => onChangeThemes((current) => (current.includes(id) ? current : [...current, id])),
+    [onChangeThemes]
+  );
+
+  // Le dernier theme coche ne peut pas etre decoche.
+  const toggleTheme = (id) =>
+    onChangeThemes((current) => {
+      if (!current.includes(id)) return [...current, id];
+      return current.length > 1 ? current.filter((other) => other !== id) : current;
+    });
 
   const { styles } = useStyles(({ hp, page }) => ({
     container: {
@@ -49,12 +63,13 @@ export default function ThemesScreen({ themeId, onSelectTheme, onNext, onBack })
 
         <ThemeSelector
           themes={getThemes()}
-          selectedThemeId={themeId}
-          onSelect={onSelectTheme}
+          selectedThemeIds={themeIds}
+          onPressTheme={toggleTheme}
+          onThemeUnlocked={addTheme}
         />
 
         <FadeIn delay={420} style={styles.footer}>
-          <PrimaryButton label={t("next")} onPress={onNext} disabled={!isUnlocked(themeId)} />
+          <PrimaryButton label={t("next")} onPress={onNext} disabled={!themeIds.every(isUnlocked)} />
         </FadeIn>
 
         <HelpModal
@@ -72,6 +87,7 @@ export default function ThemesScreen({ themeId, onSelectTheme, onNext, onBack })
               color: colors.roles.imposteur.accent,
               text: t("themeHelpImpostor"),
             },
+            { title: t("themeHelpMultiTitle"), text: t("themeHelpMulti") },
           ]}
           onClose={() => setShowHelp(false)}
         />

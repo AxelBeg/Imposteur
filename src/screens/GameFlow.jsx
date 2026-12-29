@@ -28,7 +28,9 @@ export default function GameFlow() {
   // Noms deja confirmes depuis le champ d'ajout du menu (le plus recent en tete).
   const [players, setPlayers] = useState([]);
   const [roleCounts, setRoleCounts] = useState(() => defaultRoleCounts(0));
-  const [themeId, setThemeId] = useState(DEFAULT_THEME_ID);
+  // Themes coches (toujours au moins un) : chaque partie en tire un au hasard,
+  // garde secret jusqu'a l'ecran de fin.
+  const [themeIds, setThemeIds] = useState([DEFAULT_THEME_ID]);
   const [similarity, setSimilarity] = useState(MAX_SIMILARITY);
   // Quand c'est desactive, chaque joueur voit seulement son mot : impossible
   // de savoir si on est imposteur ou citoyen.
@@ -63,13 +65,16 @@ export default function GameFlow() {
     }));
   };
 
-  const resetLockedTheme = () => {
-    setThemeId((current) => (isPurchased(current) || current === freeThemeId ? current : freeThemeId));
+  const resetLockedThemes = () => {
+    setThemeIds((current) => {
+      const kept = current.filter((id) => isPurchased(id) || id === freeThemeId);
+      return kept.length > 0 ? kept : [freeThemeId];
+    });
   };
 
   const leaveToMenu = () => {
     clearAdUnlocks();
-    resetLockedTheme();
+    resetLockedThemes();
     setGame(null);
     setRevealIndex(0);
     setRevealed(false);
@@ -77,14 +82,14 @@ export default function GameFlow() {
   };
 
   const launchGame = (isReplay = false) => {
-    const newGame = createGame({ playerNames: players, roleCounts, themeId, similarity });
+    const newGame = createGame({ playerNames: players, roleCounts, themeIds, similarity });
     const session = {
       ...newGame,
       startedAt: Date.now(),
       isReplay: Boolean(isReplay),
       showRoles,
       roleCounts,
-      purchased: isPurchased(themeId),
+      purchased: isPurchased(newGame.themeId),
     };
     trackGameStarted(session);
     setGame(session);
@@ -94,11 +99,14 @@ export default function GameFlow() {
   };
 
   const replayGame = async () => {
-    if (!needsReplayAd(themeId)) {
+    // Une seule pub des qu'un theme coche n'est pas achete, quel que soit le
+    // tirage : la faire dependre du theme tire le revelerait aux joueurs.
+    const adThemeId = themeIds.find(needsReplayAd);
+    if (!adThemeId) {
       launchGame(true);
       return;
     }
-    const unlocked = await unlockWithAd(themeId, "replay");
+    const unlocked = await unlockWithAd(adThemeId, "replay");
     if (unlocked) launchGame(true);
   };
 
@@ -154,8 +162,8 @@ export default function GameFlow() {
     case "themes":
       return (
         <ThemesScreen
-          themeId={themeId}
-          onSelectTheme={setThemeId}
+          themeIds={themeIds}
+          onChangeThemes={setThemeIds}
           onNext={() => setScreen("settings")}
           onBack={() => setScreen("roles")}
         />
@@ -164,7 +172,7 @@ export default function GameFlow() {
     case "settings":
       return (
         <SettingsScreen
-          themeId={themeId}
+          themeIds={themeIds}
           playerCount={players.length}
           roleCounts={roleCounts}
           similarity={similarity}

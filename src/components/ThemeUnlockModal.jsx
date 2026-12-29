@@ -4,6 +4,7 @@ import { useI18n } from "../i18n";
 import { colors } from "../theme/theme";
 import { useStyles } from "../theme/layout";
 import { ThemeImage } from "./Artwork";
+import PrimaryButton from "./PrimaryButton";
 
 export default function ThemeUnlockModal({
   visible,
@@ -21,6 +22,11 @@ export default function ThemeUnlockModal({
 }) {
   const { t } = useI18n();
   const busy = busyAd || busyPurchase;
+  // Ni l'appui a cote ni la touche retour ne ferment pendant une pub ou un
+  // achat : la pub surgirait ensuite sur un autre ecran.
+  const dismiss = () => {
+    if (!busy) onCancel();
+  };
   const { styles, fs } = useStyles(({ wp, hp, fs, shadows, page }) => ({
     overlay: {
       flex: 1,
@@ -59,39 +65,6 @@ export default function ThemeUnlockModal({
       width: "100%",
       alignItems: "center",
       gap: hp(8),
-    },
-    button: {
-      width: "100%",
-      backgroundColor: colors.primary,
-      paddingVertical: hp(16),
-      paddingHorizontal: wp(16),
-      borderRadius: fs(30),
-      alignItems: "center",
-      ...shadows.button,
-    },
-    buttonDisabled: {
-      backgroundColor: colors.disabled,
-      boxShadow: "none",
-    },
-    buttonText: {
-      color: colors.onPrimary,
-      fontSize: fs(16),
-      fontWeight: "800",
-      textAlign: "center",
-    },
-    secondaryButton: {
-      width: "100%",
-      paddingVertical: hp(16),
-      borderRadius: fs(30),
-      borderColor: "rgba(255,255,255,0.45)",
-      borderWidth: wp(1.5),
-      alignItems: "center",
-    },
-    secondaryButtonText: {
-      color: colors.textPrimary,
-      fontSize: fs(15),
-      fontWeight: "700",
-      textAlign: "center",
     },
     packWrap: {
       width: "100%",
@@ -151,23 +124,14 @@ export default function ThemeUnlockModal({
       fontWeight: "800",
       color: colors.onPrimary,
     },
-    cancelButton: {
-      paddingVertical: hp(12),
-      paddingHorizontal: wp(16),
-    },
-    cancelButtonText: {
-      color: colors.textSecondary,
-      fontSize: fs(15),
-      fontWeight: "700",
-    },
   }));
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={dismiss}>
       <View style={styles.overlay}>
         <TouchableOpacity
           style={StyleSheet.absoluteFill}
-          onPress={busy ? undefined : onCancel}
+          onPress={dismiss}
           activeOpacity={1}
         />
         <View style={styles.sheet}>
@@ -175,17 +139,12 @@ export default function ThemeUnlockModal({
           <Text style={styles.title}>{t("unlockTitle", { theme: themeLabel })}</Text>
           <Text style={styles.lead}>{t("unlockLead")}</Text>
           <View style={styles.actions}>
-            <TouchableOpacity
-              style={[styles.button, busy && styles.buttonDisabled]}
+            <PrimaryButton
+              label={t("buy", { price: priceLabel })}
               onPress={onPurchase}
-              disabled={busy}
-            >
-              {busyPurchase ? (
-                <ActivityIndicator color={colors.onPrimary} />
-              ) : (
-                <Text style={styles.buttonText}>{t("buy", { price: priceLabel })}</Text>
-              )}
-            </TouchableOpacity>
+              disabled={busyAd}
+              loading={busyPurchase}
+            />
             {showAllThemesOffer ? (
               <View style={styles.packWrap}>
                 <View style={styles.packBadge}>
@@ -213,20 +172,14 @@ export default function ThemeUnlockModal({
                 </TouchableOpacity>
               </View>
             ) : null}
-            <TouchableOpacity
-              style={styles.secondaryButton}
+            <PrimaryButton
+              label={t("watchAd")}
+              variant="ghost"
               onPress={onWatchAd}
-              disabled={busy}
-            >
-              {busyAd ? (
-                <ActivityIndicator color={colors.textPrimary} />
-              ) : (
-                <Text style={styles.secondaryButtonText}>{t("watchAd")}</Text>
-              )}
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.cancelButton} onPress={onCancel} disabled={busy}>
-              <Text style={styles.cancelButtonText}>{t("cancel")}</Text>
-            </TouchableOpacity>
+              disabled={busyPurchase}
+              loading={busyAd}
+            />
+            <PrimaryButton label={t("cancel")} variant="link" onPress={onCancel} disabled={busy} />
           </View>
         </View>
       </View>

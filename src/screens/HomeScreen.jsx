@@ -128,11 +128,12 @@ export default function HomeScreen({ onBack }) {
 
         <ThemeSelector
           themes={getThemes()}
-          selectedThemeId={themeId}
-          onSelect={handleSelectTheme}
+          selectedThemeIds={[themeId]}
+          onPressTheme={handleSelectTheme}
+          onThemeUnlocked={handleSelectTheme}
         />
 
-        <SimilaritySlider value={similarity} onChange={setSimilarity} themeId={themeId} />
+        <SimilaritySlider value={similarity} onChange={setSimilarity} themeIds={[themeId]} />
 
         <TouchableOpacity style={[styles.button, styles.generateButton]} onPress={handleGenerate}>
           <Text style={styles.buttonText}>{t("generate")}</Text>

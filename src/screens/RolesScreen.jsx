@@ -9,7 +9,13 @@ import PrimaryButton from "../components/PrimaryButton";
 import RoleCounter from "../components/RoleCounter";
 import ScreenTitle from "../components/ScreenTitle";
 import { useI18n } from "../i18n";
-import { isRoleCompositionValid, MIN_ROLE_COUNTS, ROLES, totalRoleCount } from "../services/roles";
+import {
+  isRoleCompositionValid,
+  maxRoleCount,
+  MIN_ROLE_COUNTS,
+  ROLES,
+  totalRoleCount,
+} from "../services/roles";
 import { colors } from "../theme/theme";
 import { useStyles } from "../theme/layout";
 
@@ -75,7 +81,7 @@ export default function RolesScreen({
               onIncrement={() => onIncrementRole(role.id)}
               onDecrement={() => onDecrementRole(role.id)}
               minValue={0}
-              maxValue={playerCount}
+              maxValue={maxRoleCount(role.id, roleCounts, playerCount)}
               accentColor={colors.primaryText}
             />
             </FadeIn>

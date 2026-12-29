@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useRef } from "react";
-import { ErrorCode, finishTransaction, useIAP } from "expo-iap";
+import {
+  ErrorCode,
+  finishTransaction,
+  getAvailablePurchases as queryAvailablePurchases,
+  useIAP,
+} from "expo-iap";
 import {
   trackPurchaseCancelled,
   trackPurchaseCompleted,
@@ -100,10 +105,17 @@ export function useStorePurchases({ onGrantThemeIds, onPurchaseError, onPurchase
     [requestPurchase]
   );
 
+  // Renvoie true si le compte possede au moins un achat paye. Les fonctions de
+  // useIAP ne renvoient rien : la liste est donc relue directement.
   const restore = useCallback(async () => {
     await restorePurchases();
-    await getAvailablePurchases();
-  }, [restorePurchases, getAvailablePurchases]);
+    const purchases = await queryAvailablePurchases();
+    const themeIds = purchases
+      .filter(isPaid)
+      .flatMap((purchase) => grantIdsForProduct(purchase.productId));
+    if (themeIds.length) grantRef.current?.(themeIds);
+    return themeIds.length > 0;
+  }, [restorePurchases]);
 
   return { connected, products, purchaseSku, restore };
 }

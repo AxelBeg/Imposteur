@@ -10,7 +10,10 @@ import { ThemeImage } from "./Artwork";
 import FadeIn from "./FadeIn";
 import ThemeUnlockModal from "./ThemeUnlockModal";
 
-export default function ThemeSelector({ themes, selectedThemeId, onSelect }) {
+// onPressTheme : appui sur un theme deja accessible. onThemeUnlocked : theme
+// qui vient d'etre debloque ; peut etre appele deux fois pour le meme theme
+// (pub puis effet ci-dessous), il doit donc ajouter et jamais basculer.
+export default function ThemeSelector({ themes, selectedThemeIds, onPressTheme, onThemeUnlocked }) {
   const { t } = useI18n();
   const {
     isUnlocked,
@@ -149,14 +152,14 @@ export default function ThemeSelector({ themes, selectedThemeId, onSelect }) {
 
   useEffect(() => {
     if (unlockTheme && isUnlocked(unlockTheme.id)) {
-      onSelect(unlockTheme.id);
+      onThemeUnlocked(unlockTheme.id);
       setUnlockTheme(null);
     }
-  }, [unlockTheme, isUnlocked, onSelect]);
+  }, [unlockTheme, isUnlocked, onThemeUnlocked]);
 
   const handlePress = (theme) => {
     if (isUnlocked(theme.id)) {
-      onSelect(theme.id);
+      onPressTheme(theme.id);
       return;
     }
     setUnlockTheme(theme);
@@ -172,7 +175,7 @@ export default function ThemeSelector({ themes, selectedThemeId, onSelect }) {
       >
         <View style={styles.grid}>
           {themes.map((theme, index) => {
-          const isSelected = theme.id === selectedThemeId;
+          const isSelected = selectedThemeIds.includes(theme.id);
           const locked = !isUnlocked(theme.id);
 
           return (
@@ -180,8 +183,8 @@ export default function ThemeSelector({ themes, selectedThemeId, onSelect }) {
             <TouchableOpacity
               style={[styles.card, isSelected && !locked && styles.cardSelected]}
               onPress={() => handlePress(theme)}
-              accessibilityRole="button"
-              accessibilityState={{ selected: isSelected, disabled: false }}
+              accessibilityRole={locked ? "button" : "checkbox"}
+              accessibilityState={locked ? undefined : { checked: isSelected }}
               accessibilityLabel={locked ? t("lockedA11y", { label: theme.label }) : theme.label}
             >
               <ThemeImage themeId={theme.id} size={fs(88)} />
@@ -247,7 +250,7 @@ export default function ThemeSelector({ themes, selectedThemeId, onSelect }) {
           if (!unlockTheme) return;
           const ok = await unlockWithAd(unlockTheme.id, "theme_unlock");
           if (ok) {
-            onSelect(unlockTheme.id);
+            onThemeUnlocked(unlockTheme.id);
             setUnlockTheme(null);
           }
         }}

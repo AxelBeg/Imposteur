@@ -25,7 +25,7 @@ export default {
   playersAssigned: "{total} / {count} players assigned",
   rolesMinimum: "You need at least {imposteur} impostor and {citoyen} civilians",
   rolesHelpLead:
-    "Choose how many players get each role. The total must match the number of players.",
+    "Choose how many players get each role. The total must match the number of players. Impostors and ghosts can't make up more than half of the players.",
   roleHelp_citoyen:
     "Gets the secret word. Must find the other civilians without giving too many clues away.",
   roleHelp_imposteur:
@@ -41,13 +41,16 @@ export default {
   theme_metiers: "Jobs",
   theme_sport: "Sports",
   themeTitle: "Theme",
-  themeSubtitle: "Choose the theme of the words",
-  themeHelpLead: "Every word in the game is drawn from the chosen theme.",
+  themeSubtitle: "Choose one or more themes",
+  themeHelpLead: "Every word in the game is drawn from a single theme.",
   themeHelpCitizensTitle: "Civilians",
   themeHelpCitizens: "They all get the same word, drawn from this theme.",
   themeHelpImpostorTitle: "Impostor",
   themeHelpImpostor:
     "Gets another word from the same theme. A broader theme makes the associations fuzzier.",
+  themeHelpMultiTitle: "Several themes",
+  themeHelpMulti:
+    "Select several: one is picked at random for each game, and it stays secret until the end.",
   lockedA11y: "{label}, locked",
   bestOffer: "Best deal",
   unlockAllA11y: "Unlock all themes, {price}",
@@ -70,6 +73,8 @@ export default {
   adUnavailableText: "The ad couldn't be shown. Try again or buy the theme.",
   restoredTitle: "Purchases restored",
   restoredText: "Your purchased themes have been restored.",
+  nothingToRestoreTitle: "No purchases found",
+  nothingToRestoreText: "There are no purchased themes on this account.",
   restoreFailedTitle: "Restore failed",
 
   // Game settings
@@ -152,6 +157,7 @@ export default {
   leaveGameA11y: "Leave the game",
   yourGame: "Your game",
   themeChip: "Theme: {theme}",
+  themeSurprise: "surprise ({count})",
   revealTurnOf: "Up next",
   revealYourWord: "Your word",
   revealA11y: "Shows your word until the next player",

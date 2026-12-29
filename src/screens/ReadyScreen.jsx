@@ -24,7 +24,7 @@ import {
   getRole,
   countAliveByRole,
 } from "../services/roles";
-import { capitalizeWord } from "../services/wordSelector";
+import { capitalizeWord, getThemes } from "../services/wordSelector";
 import { colors, fonts } from "../theme/theme";
 import { useStyles } from "../theme/layout";
 
@@ -264,8 +264,6 @@ export default function ReadyScreen({ game, showRoles = true, onReplay, onEditSe
       textAlign: "center",
     },
     duel: {
-      // Le contour jaune deborde de la carte : sans marge, la liste le coupe.
-      paddingHorizontal: fs(3),
       flexDirection: "row",
       gap: wp(10),
       marginTop: hp(18),
@@ -277,7 +275,6 @@ export default function ReadyScreen({ game, showRoles = true, onReplay, onEditSe
       borderRadius: fs(22),
       backgroundColor: colors.card,
       alignItems: "center",
-      justifyContent: "center",
       gap: hp(4),
       paddingHorizontal: fs(12),
       boxShadow: `0px ${hp(6)}px 0px rgba(0,0,0,0.18)`,
@@ -287,6 +284,13 @@ export default function ReadyScreen({ game, showRoles = true, onReplay, onEditSe
       fontWeight: "800",
       letterSpacing: wp(1.5),
       textTransform: "uppercase",
+    },
+    // Le mot est centre sous le libelle, qui reste en haut : les deux libelles
+    // sont alignes meme si un mot prend plus de lignes que l'autre.
+    duelWordArea: {
+      flex: 1,
+      width: "100%",
+      justifyContent: "center",
     },
     duelWord: {
       fontFamily: fonts.display,
@@ -308,6 +312,13 @@ export default function ReadyScreen({ game, showRoles = true, onReplay, onEditSe
       fontSize: fs(12),
       lineHeight: fs(16),
     },
+    themeLine: {
+      marginTop: hp(14),
+      fontSize: fs(15),
+      fontWeight: "800",
+      color: colors.textPrimary,
+      textAlign: "center",
+    },
     ghostLine: {
       marginTop: hp(8),
       fontSize: fs(13),
@@ -316,16 +327,19 @@ export default function ReadyScreen({ game, showRoles = true, onReplay, onEditSe
     },
   }));
 
-  // Taille selon le plus long morceau, pour ne jamais couper un mot en deux.
-  const duelWordStyle = (word) => {
-    const longest = Math.max(...word.split(/[\s-]+/).map((part) => part.length));
-    return [
-      styles.duelWord,
-      longest > 7 && styles.duelWordMedium,
-      longest > 9 && styles.duelWordLong,
-      longest > 12 && styles.duelWordXLong,
-    ];
-  };
+  // Taille selon le plus long morceau des deux mots, pour ne jamais couper un
+  // mot en deux et garder la meme taille sur les deux cartes.
+  const longestPart = Math.max(
+    ...[game.wordPair.citoyen, game.wordPair.imposteur]
+      .flatMap((word) => word.split(/[\s-]+/))
+      .map((part) => part.length)
+  );
+  const duelWordStyle = [
+    styles.duelWord,
+    longestPart > 7 && styles.duelWordMedium,
+    longestPart > 9 && styles.duelWordLong,
+    longestPart > 12 && styles.duelWordXLong,
+  ];
 
   const leave = () => {
     if (!winner) {
@@ -491,29 +505,43 @@ export default function ReadyScreen({ game, showRoles = true, onReplay, onEditSe
                 from="left"
                 distance={70}
                 delay={350}
-                style={[styles.duelCard, winningRoles.includes("citoyen")]}
+                style={styles.duelCard}
               >
                 <Text style={[styles.duelLabel, { color: colors.roles.citoyen.solid }]}>
                   {t("wordsCitizens")}
                 </Text>
-                <Text style={duelWordStyle(game.wordPair.citoyen)} numberOfLines={3} adjustsFontSizeToFit>
-                  {capitalizeWord(game.wordPair.citoyen).toUpperCase()}
-                </Text>
+                <View style={styles.duelWordArea}>
+                  <Text style={duelWordStyle} numberOfLines={3} adjustsFontSizeToFit>
+                    {capitalizeWord(game.wordPair.citoyen).toUpperCase()}
+                  </Text>
+                </View>
               </FadeIn>
               <FadeIn
                 from="right"
                 distance={70}
                 delay={350}
-                style={[styles.duelCard, winningRoles.includes("imposteur")]}
+                style={styles.duelCard}
               >
                 <Text style={[styles.duelLabel, { color: colors.roles.imposteur.solid }]}>
                   {t("wordsImpostors", { count: impostors.length })}
                 </Text>
-                <Text style={duelWordStyle(game.wordPair.imposteur)} numberOfLines={3} adjustsFontSizeToFit>
-                  {capitalizeWord(game.wordPair.imposteur).toUpperCase()}
-                </Text>
+                <View style={styles.duelWordArea}>
+                  <Text style={duelWordStyle} numberOfLines={3} adjustsFontSizeToFit>
+                    {capitalizeWord(game.wordPair.imposteur).toUpperCase()}
+                  </Text>
+                </View>
               </FadeIn>
             </View>
+
+            {game.themeIds.length > 1 ? (
+              <FadeIn delay={650}>
+                <Text style={styles.themeLine}>
+                  {t("themeChip", {
+                    theme: getThemes().find((theme) => theme.id === game.themeId)?.label,
+                  })}
+                </Text>
+              </FadeIn>
+            ) : null}
 
             <FadeIn delay={950}>
               <Text style={[styles.sectionTitle, { color: "#FFD3E0" }]}>
@@ -547,11 +575,7 @@ export default function ReadyScreen({ game, showRoles = true, onReplay, onEditSe
                     />
                     <View style={[styles.cellCopy, eliminated && styles.cellFaded]}>
                       <Text
-                        style={[
-                          styles.cellName,
-                          { color: colors.textPrimary },
-                          eliminated
-                        ]}
+                        style={[styles.cellName, { color: colors.textPrimary }]}
                         numberOfLines={1}
                       >
                         {player.name}
@@ -568,7 +592,7 @@ export default function ReadyScreen({ game, showRoles = true, onReplay, onEditSe
 
           <FadeIn delay={1300} style={[styles.footer, { gap: 4 }]}>
             <PrimaryButton label={t("replay")} onPress={replay} loading={replaying} />
-            <PrimaryButton label={t("mainMenu")} variant="link" onPress={onEditSettings} />
+            <PrimaryButton label={t("mainMenu")} variant="link" onPress={onEditSettings} disabled={replaying} />
           </FadeIn>
         </View>
         {helpModal}

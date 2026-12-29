@@ -45,6 +45,7 @@ export const game = {
   }),
   wordPair: { ...words, similarityLevel: 3, similarityScore: null },
   themeId: ['repas', 'dessert'].includes(PARAMS.get('pair')) ? 'nourriture' : 'general',
+  themeIds: ['general'],
   similarity: 3,
   showRoles: SHOW_ROLES,
   isReplay: false,

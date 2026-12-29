@@ -16,7 +16,7 @@ import { colors } from "../theme/theme";
 import { useStyles } from "../theme/layout";
 
 export default function SettingsScreen({
-  themeId,
+  themeIds,
   playerCount,
   roleCounts,
   similarity,
@@ -28,7 +28,10 @@ export default function SettingsScreen({
 }) {
   const { t } = useI18n();
   const [showHelp, setShowHelp] = useState(false);
-  const themeLabel = getThemes().find((theme) => theme.id === themeId)?.label;
+  const themeLabel =
+    themeIds.length > 1
+      ? t("themeSurprise", { count: themeIds.length })
+      : getThemes().find((theme) => theme.id === themeIds[0])?.label;
   const { styles } = useStyles(({ wp, hp, fs, page }) => ({
     container: {
       flex: 1,
@@ -102,7 +105,7 @@ export default function SettingsScreen({
 
         <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false}>
           <FadeIn from="right" delay={80}>
-            <SimilaritySlider value={similarity} onChange={onChangeSimilarity} themeId={themeId} />
+            <SimilaritySlider value={similarity} onChange={onChangeSimilarity} themeIds={themeIds} />
           </FadeIn>
 
           <FadeIn from="right" delay={160}>

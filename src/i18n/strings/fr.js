@@ -26,7 +26,7 @@ export default {
   playersAssigned: "{total} / {count} joueurs assignés",
   rolesMinimum: "Il faut au moins {imposteur} imposteur et {citoyen} citoyens",
   rolesHelpLead:
-    "Choisissez combien de joueurs auront chaque rôle. Le total doit correspondre au nombre de joueurs.",
+    "Choisissez combien de joueurs auront chaque rôle. Le total doit correspondre au nombre de joueurs. Les imposteurs et les fantômes ne peuvent pas dépasser la moitié des joueurs.",
   roleHelp_citoyen:
     "Reçoit le mot secret. Doit se reconnaître entre citoyens, sans donner trop d'indices aux autres.",
   roleHelp_imposteur:
@@ -42,13 +42,16 @@ export default {
   theme_metiers: "Métiers",
   theme_sport: "Sport",
   themeTitle: "Le thème",
-  themeSubtitle: "Choisissez le thème des mots",
-  themeHelpLead: "Tous les mots de la partie sont tirés dans le thème choisi.",
+  themeSubtitle: "Choisissez un ou plusieurs thèmes",
+  themeHelpLead: "Tous les mots de la partie sont tirés dans un même thème.",
   themeHelpCitizensTitle: "Citoyens",
   themeHelpCitizens: "Ils reçoivent le même mot, tiré dans ce thème.",
   themeHelpImpostorTitle: "Imposteur",
   themeHelpImpostor:
     "Il reçoit un autre mot du même thème. Un thème plus large rend les associations plus floues.",
+  themeHelpMultiTitle: "Plusieurs thèmes",
+  themeHelpMulti:
+    "Cochez-en plusieurs : un seul est tiré au hasard à chaque partie, et il reste secret jusqu'à la fin.",
   lockedA11y: "{label}, verrouillé",
   bestOffer: "Meilleure offre",
   unlockAllA11y: "Débloquer tous les thèmes, {price}",
@@ -72,6 +75,8 @@ export default {
   adUnavailableText: "La publicité n'a pas pu être affichée. Réessayez ou achetez le thème.",
   restoredTitle: "Achats restaurés",
   restoredText: "Vos thèmes achetés ont été récupérés.",
+  nothingToRestoreTitle: "Aucun achat trouvé",
+  nothingToRestoreText: "Aucun thème acheté n'est associé à ce compte.",
   restoreFailedTitle: "Restauration impossible",
 
   // Réglages de la partie
@@ -154,6 +159,7 @@ export default {
   leaveGameA11y: "Quitter la partie",
   yourGame: "Votre partie",
   themeChip: "Thème : {theme}",
+  themeSurprise: "surprise ({count})",
   revealTurnOf: "Au tour de",
   revealYourWord: "Votre mot",
   revealA11y: "Affiche votre mot jusqu'au joueur suivant",

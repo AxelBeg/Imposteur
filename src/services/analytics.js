@@ -52,9 +52,12 @@ export function themeAccess(themeId, purchased) {
 // Parametres de la partie, identiques sur game_started, game_finished et
 // game_abandoned pour pouvoir filtrer les trois de la meme facon.
 export function gameProperties(game) {
-  const { themeId, players, roleCounts, similarity, showRoles, isReplay, purchased } = game;
+  const { themeId, themeIds, players, roleCounts, similarity, showRoles, isReplay, purchased } = game;
   return {
+    // theme_id : theme tire ; theme_ids : tous les themes coches.
     theme_id: themeId,
+    theme_ids: themeIds,
+    theme_count: themeIds.length,
     player_count: players.length,
     imposteur_count: roleCounts?.imposteur || 0,
     citoyen_count: roleCounts?.citoyen || 0,

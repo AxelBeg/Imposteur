@@ -20,9 +20,11 @@ function ProximityDots({ level, selected, styles, fs }) {
   );
 }
 
-export default function SimilaritySlider({ value, onChange, themeId }) {
+export default function SimilaritySlider({ value, onChange, themeIds }) {
   const { t, language } = useI18n();
-  const combinationCount = themeId ? getCombinationCount(themeId, value) : null;
+  const combinationCount = themeIds?.length
+    ? themeIds.reduce((total, id) => total + getCombinationCount(id, value), 0)
+    : null;
   const { styles, fs } = useStyles(({ wp, hp, fs, shadows }) => ({
     card: {
       width: "100%",

@@ -160,7 +160,11 @@ export function ThemeAccessProvider({ children }) {
 
   const restorePurchases = useCallback(async () => {
     try {
-      await restore();
+      const found = await restore();
+      if (!found) {
+        Alert.alert(t("nothingToRestoreTitle"), t("nothingToRestoreText"));
+        return;
+      }
       trackPurchasesRestored();
       Alert.alert(t("restoredTitle"), t("restoredText"));
     } catch (error) {

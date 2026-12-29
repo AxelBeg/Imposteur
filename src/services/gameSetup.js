@@ -45,12 +45,14 @@ export function nextSpeakOrderAfterElimination(speakOrder, eliminatedId) {
 }
 
 /**
- * Cree une nouvelle partie : tire un mot citoyen/imposteur selon le theme et
+ * Cree une nouvelle partie : tire un theme parmi ceux coches (chacun a la meme
+ * chance, quel que soit son nombre de mots), puis un mot citoyen/imposteur selon le theme et
  * la similarite demandes, puis distribue aleatoirement un role a chaque
  * joueur. `playerNames` est la liste des noms saisis au menu (dans l'ordre) ;
  * un nom vide retombe sur "Joueur N" (traduit).
  */
-export function createGame({ playerNames, roleCounts, themeId, similarity }) {
+export function createGame({ playerNames, roleCounts, themeIds, similarity }) {
+  const themeId = themeIds[Math.floor(Math.random() * themeIds.length)];
   const shuffledRoles = shuffle(buildRoleDeck(roleCounts));
   const wordPair = generateWordPair(themeId, similarity);
   // Mots exclus des prochaines parties tant que l'app reste ouverte.
@@ -72,5 +74,5 @@ export function createGame({ playerNames, roleCounts, themeId, similarity }) {
     };
   });
 
-  return { players, wordPair, themeId, similarity };
+  return { players, wordPair, themeId, themeIds, similarity };
 }
