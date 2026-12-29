@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Infinite Impostor",
+    "name": "Impostor",
     "slug": "Imposteur",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -19,9 +19,10 @@
         "com.android.vending.BILLING"
       ],
       "adaptiveIcon": {
-        "backgroundColor": "#3331C6",
+        "backgroundColor": "#D9263F",
         "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png"
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
       }
     },
     "web": {
@@ -78,7 +79,15 @@
         }
       ],
       "expo-localization",
-      "expo-status-bar"
+      "expo-status-bar",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#1E1670",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 180
+        }
+      ]
     ]
   }
 }

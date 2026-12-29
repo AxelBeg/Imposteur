@@ -1,8 +1,8 @@
 {
   "ios": {
-    "CFBundleDisplayName": "Infinite Impostor"
+    "CFBundleDisplayName": "Impostor"
   },
   "android": {
-    "app_name": "Infinite Impostor"
+    "app_name": "Impostor"
   }
 }
